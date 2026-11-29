@@ -62,13 +62,30 @@ func (p *Parser) parseController(text string) voicegoio.Recognition {
 // "take off", "take-off" are "takeoff"; "push back" "pushback"; "start up"
 // "startup".
 func controllerTokens(toks []string) []string {
-	joined := map[string]string{"take off": "takeoff", "push back": "pushback", "start up": "startup"}
+	joined := map[string]string{"take off": "takeoff", "push back": "pushback", "start up": "startup",
+		// Heard: "line up and wind", "hold short of taxi by charlie".
+		"and wind": "and wait", "and win": "and wait", "taxi by": "taxiway", "taxi via": "taxiway",
+		"stand by": "standby", "stay again": "say again"}
 	out := make([]string, 0, len(toks))
 	for i := 0; i < len(toks); i++ {
 		t := strings.ReplaceAll(toks[i], "-", "")
+		// "approved" heard as "upper" or "approach" after the start-up or pushback it approves.
+		if n := approvedHeard(toks[i:]); n > 0 && len(out) > 0 && (out[len(out)-1] == "startup" || out[len(out)-1] == "pushback") {
+			out = append(out, "approved")
+			i += n - 1
+			continue
+		}
+		if toks[i] == "and" && i+1 < len(toks) && (toks[i+1] == "wind" || toks[i+1] == "win") && !(len(out) > 0 && out[len(out)-1] == "up") {
+			out = append(out, t)
+			continue
+		}
+		if toks[i] == "taxi" && i+1 < len(toks) && (toks[i+1] == "by" || toks[i+1] == "via") && !(len(out) > 0 && out[len(out)-1] == "of") {
+			out = append(out, t)
+			continue
+		}
 		if i+1 < len(toks) {
 			if j, ok := joined[toks[i]+" "+toks[i+1]]; ok {
-				out = append(out, j)
+				out = append(out, strings.Fields(j)...)
 				i++
 				continue
 			}
@@ -78,6 +95,24 @@ func controllerTokens(toks []string) []string {
 		}
 	}
 	return out
+}
+
+// approvedHeard is how many words at the start of toks are "approved" as
+// heard after the start-up or pushback it approves ("upper", "approach",
+// "apollo", "up rules", "up through", "route"); 0: none.
+func approvedHeard(toks []string) int {
+	if len(toks) == 0 {
+		return 0
+	}
+	switch toks[0] {
+	case "approved", "upper", "approach", "approve", "apollo", "route", "approves":
+		return 1
+	case "up":
+		if len(toks) > 1 && (toks[1] == "rules" || toks[1] == "through" || toks[1] == "proved") {
+			return 2
+		}
+	}
+	return 0
 }
 
 // instruction is the equivalent of the "instruction" and "short" rules in
@@ -136,7 +171,7 @@ func instruction(toks []string, tags map[string]string) (intent, value string) {
 		}
 		return "vacate", ""
 	}
-	if has(toks, "pushback and startup approved", "push and start approved") {
+	if has(toks, "pushback and startup approved", "push and start approved", "pushback and start approved", "push and startup approved") {
 		return "pushstart", facing(toks)
 	}
 	if has(toks, "pushback approved") {

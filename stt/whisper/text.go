@@ -94,6 +94,12 @@ func Spoken(transcript string) string {
 			out = appendDigits(out, w)
 			continue
 		}
+		// A runway: "27L" is two seven left, never two seven lima.
+		if n := len(w); n >= 2 && n <= 3 && allDigits(w[:n-1]) && side[w[n-1]] != "" {
+			out = appendDigits(out, w[:n-1])
+			out = append(out, side[w[n-1]])
+			continue
+		}
 		if mixed(w) {
 			// "A1", "4EK", "A320": a letter and digit code, spelt.
 			for _, r := range w {
@@ -117,6 +123,9 @@ func Spoken(transcript string) string {
 	}
 	return strings.Join(out, " ")
 }
+
+// side is a runway's side letter as said.
+var side = map[byte]string{'l': "left", 'r': "right", 'c': "center"}
 
 var nato = map[rune]string{'a': "alpha", 'b': "bravo", 'c': "charlie", 'd': "delta", 'e': "echo", 'f': "foxtrot",
 	'g': "golf", 'h': "hotel", 'i': "india", 'j': "juliett", 'k': "kilo", 'l': "lima", 'm': "mike",

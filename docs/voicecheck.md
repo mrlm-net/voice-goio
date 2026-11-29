@@ -69,6 +69,8 @@ go run ./cmd/voicecheck recog -backend whisper -mic -device "PRO X" -model ggml-
 | `-voice` | | With `-wav`: every phrase in this voice, `model[#speaker]` (an accent: `cs_CZ-jirka-medium`). |
 | `-model`, `-bin` | | whisper: the ggml model and whisper-cli (default beside the model, else PATH). |
 | `-keep` | | whisper `-mic`: save each recording here, named as `-wav` names them; `recog -reuse -wav <dir> -model <other>` then replays the real voice through another model or parser. |
+| `-expect` | false | tell the recogniser each readback's instruction first (`Recognizer.Expect`), as the controller knows it. |
+| `-heard` | | `-wav`: write what was said, heard and wanted per line (the `testdata/stt/live-*.jsonl` format). |
 | `-mic`, `-device` | | whisper: say each phrase into the microphone, Enter to start and to stop; `-device` an index or part of the name (`voicecheck devices`). |
 
 ## voices

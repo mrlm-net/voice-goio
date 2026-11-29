@@ -16,6 +16,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -263,10 +264,20 @@ func cmdRecog(args []string) error {
 		keep    = fs.String("keep", "", "whisper -mic: save each recording here, named as -wav names them, to replay later with -reuse -wav")
 		device  = fs.String("device", "", "whisper -mic: microphone, an index or part of its name (voicecheck devices)")
 	)
+	heardPath := fs.String("heard", "", "-wav: write what was said, heard and wanted per line here (testdata/stt/live-*.jsonl format)")
+	fs.BoolVar(&expectReadbacks, "expect", false, "tell the recogniser each readback's instruction, as the controller knows it (Expect)")
 	fs.BoolVar(&reuse, "reuse", false, "-wav: keep the WAVs already in the folder (same corpus and voice), to compare engines or models on the same audio")
 	fs.StringVar(&oneVoice, "voice", "", "-wav: render every phrase with this voice, model[#speaker] (voicecheck voices)")
 	fs.IntVar(&speakers, "speakers", 0, "-wav: render the phrases in turn with this many installed English voices and accents")
 	fs.Parse(args)
+	if *heardPath != "" {
+		f, err := os.Create(*heardPath)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		heardOut = f
+	}
 	switch *side {
 	case "atc":
 	case "controller":
@@ -440,6 +451,18 @@ func recogLive(rec voicegoio.STT, lines []fake.ScriptLine, minPct float64, enter
 
 // fileRecognizer is a backend that takes a WAV file: SAPI (through
 // SpFileStream) and whisper.
+// expecter is a recogniser told which readbacks are expected.
+type expecter interface {
+	Expect(expected ...map[string]string)
+}
+
+// heardOut: recog -heard writes what was said, heard and wanted per line.
+var heardOut *os.File
+
+// expectReadbacks: recog -expect tells the recogniser each readback's
+// instruction, as a controller knows it.
+var expectReadbacks bool
+
 type fileRecognizer interface {
 	SetCallsigns([]voicegoio.Callsign) error
 	RecognizeFile(path string) (voicegoio.Recognition, error)
@@ -492,6 +515,10 @@ func recogFiles(lines []fake.ScriptLine, minPct float64, wavDir, ttsName string,
 				return err
 			}
 			fmt.Printf("on frequency: %s\n", strings.Join(l.Callsigns, " "))
+			if heardOut != nil {
+				b, _ := json.Marshal(map[string]any{"callsigns": l.Callsigns})
+				fmt.Fprintf(heardOut, "%s\n", b)
+			}
 			continue
 		}
 		total++
@@ -510,9 +537,21 @@ func recogFiles(lines []fake.ScriptLine, minPct float64, wavDir, ttsName string,
 		if err := renderPhrase(engine, voice, say, path, rate); err != nil {
 			return fmt.Errorf("render %q: %w", l.Text, err)
 		}
+		if x, ok := rec.(expecter); ok && expectReadbacks {
+			// The controller just gave the instruction this readback answers.
+			if strings.HasPrefix(l.Tags[voicegoio.TagIntent], "readback_") {
+				x.Expect(l.Tags)
+			} else {
+				x.Expect()
+			}
+		}
 		got, err := rec.RecognizeFile(path)
 		if err != nil {
 			return fmt.Errorf("recognise %s: %w", path, err)
+		}
+		if heardOut != nil {
+			b, _ := json.Marshal(map[string]any{"said": l.Text, "heard": got.Text, "tags": l.Tags})
+			fmt.Fprintf(heardOut, "%s\n", b)
 		}
 		ok := tagsMatch(got.Tags, l.Tags)
 		if ok {

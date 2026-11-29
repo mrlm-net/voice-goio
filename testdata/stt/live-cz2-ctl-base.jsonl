@@ -1,0 +1,32 @@
+{"callsigns":["BAW123","CSA1234","DLH4EK"]}
+{"heard":"Speedbird one two three, start-up approve, QNH one zero one three.","said":"Speedbird one two three start up approved QNH one zero one three","tags":{"callsign":"BAW123","intent":"startup","qnh":"1013"}}
+{"heard":"Speedbird one two three, start-up, Apollo.","said":"Speedbird one two three startup approved","tags":{"callsign":"BAW123","intent":"startup"}}
+{"heard":"Speedbird one two three, pushback up rules.","said":"Speedbird one two three push back approved","tags":{"callsign":"BAW123","intent":"pushback"}}
+{"heard":"Speedbird one two three, pushback, up through, facing west.","said":"Speedbird one two three pushback approved facing west","tags":{"callsign":"BAW123","intent":"pushback","value":"west"}}
+{"heard":"Speedbird one two three, pushback and start-up approach, facing road.","said":"Speedbird one two three push back and start up approved facing north","tags":{"callsign":"BAW123","intent":"pushstart","value":"north"}}
+{"heard":"Speedbird one two three, pushback and start-up route.","said":"Speedbird one two three push and start approved","tags":{"callsign":"BAW123","intent":"pushstart"}}
+{"heard":"Speedbird one two three, taxi to holding point, alpha one, runway two four, via Bravo, alpha.","said":"Speedbird one two three taxi to holding point alpha one runway two four via bravo alpha","tags":{"callsign":"BAW123","holding_point":"A1","intent":"taxi","value":"24","via":"B A"}}
+{"heard":"Speedbird one two three, taxi to runway zero six via Lima, then Foxtrot.","said":"Speedbird one two three taxi to runway zero six via lima then foxtrot","tags":{"callsign":"BAW123","intent":"taxi","value":"06","via":"L F"}}
+{"heard":"Speedbird one two three, taxi to stand, Bravo one four via alpha.","said":"Speedbird one two three taxi to stand bravo one four via alpha","tags":{"callsign":"BAW123","intent":"taxi","stand":"B14","via":"A"}}
+{"heard":"Speedbird one two three, taxi via Bravo, up to Alpha one.","said":"Speedbird one two three taxi via bravo up to alpha one","tags":{"callsign":"BAW123","intent":"upto","value":"A1","via":"B"}}
+{"heard":"Speedbird one two three, taxi via, Bravo, hold short of, taxi via, Charlie.","said":"Speedbird one two three taxi via bravo hold short of taxiway charlie","tags":{"callsign":"BAW123","intent":"upto","value":"C","via":"B"}}
+{"heard":"Speedbird one two three, hold short of runway one two.","said":"Speedbird one two three hold short of runway one two","tags":{"callsign":"BAW123","intent":"hold","value":"12"}}
+{"heard":"Speedbird one two three, hold short of Charlie.","said":"Speedbird one two three hold short of charlie","tags":{"callsign":"BAW123","intent":"hold","value":"C"}}
+{"heard":"Speedbird one two three, hold position.","said":"Speedbird one two three hold position","tags":{"callsign":"BAW123","intent":"hold"}}
+{"heard":"Speedbird one two three, cross runway one two.","said":"Speedbird one two three cross runway one two","tags":{"callsign":"BAW123","intent":"cross","value":"12"}}
+{"heard":"Speedbird one two three, contact tower one one eight, decimal one.","said":"Speedbird one two three contact tower one one eight decimal one","tags":{"callsign":"BAW123","intent":"handoff","station":"tower","value":"118.1"}}
+{"heard":"Lufthansa four echo kilo, monitor ground, one two one, decimal liner.","said":"Lufthansa four echo kilo monitor ground one two one decimal niner","tags":{"callsign":"DLH4EK","intent":"handoff","station":"ground","value":"121.9"}}
+{"heard":"CSA Lines one two three four, line up and wait, runway two four.","said":"CSA Lines one two three four line up and wait runway two four","tags":{"callsign":"CSA1234","intent":"lineup","value":"24"}}
+{"heard":"CSA Lines one two three four, runway two four, line up and wait.","said":"CSA Lines one two three four runway two four line up and wait","tags":{"callsign":"CSA1234","intent":"lineup","value":"24"}}
+{"heard":"CSA Lines one two three four, behind the landing air pass A321, line up and win, runway two four behind.","said":"CSA Lines one two three four behind the landing airbus line up and wait runway two four behind","tags":{"callsign":"CSA1234","intent":"lineupbehind","value":"24"}}
+{"heard":"CSA Lines one two three four, runway two four, cleared for take-off, wind two four zero degrees eight knots.","said":"CSA Lines one two three four runway two four cleared for take off wind two four zero degrees eight knots","tags":{"callsign":"CSA1234","intent":"takeoff","value":"24","wind":"240/8"}}
+{"heard":"CSA Lines one two three four, wind, cow, runway zero six, cleared for take-off.","said":"CSA Lines one two three four wind calm runway zero six cleared for takeoff","tags":{"callsign":"CSA1234","intent":"takeoff","value":"06","wind":"calm"}}
+{"heard":"USA Lines one two three four, stop immediately, I say again, stop immediately.","said":"CSA Lines one two three four stop immediately I say again stop immediately","tags":{"callsign":"CSA1234","intent":"abort"}}
+{"heard":"CSA Lines one two three four, cancel take-off clearance.","said":"CSA Lines one two three four cancel take off clearance","tags":{"callsign":"CSA1234","intent":"abort"}}
+{"heard":"Lufthansa four echo kilo, runway two four, cleared to land, wind two three zero degrees, one two knots.","said":"Lufthansa four echo kilo runway two four cleared to land wind two three zero degrees one two knots","tags":{"callsign":"DLH4EK","intent":"land","value":"24","wind":"230/12"}}
+{"heard":"Lufthansa four echo kilo, go around, ICAO say again, go around.","said":"Lufthansa four echo kilo go around I say again go around","tags":{"callsign":"DLH4EK","intent":"goaround"}}
+{"heard":"Lufthansa four echo kilo, vacate left via Lima.","said":"Lufthansa four echo kilo vacate left via lima","tags":{"callsign":"DLH4EK","intent":"vacate","side":"left","value":"L"}}
+{"heard":"Lufthansa four echo kilo, vacate, right.","said":"Lufthansa four echo kilo vacate right","tags":{"callsign":"DLH4EK","intent":"vacate","side":"right"}}
+{"heard":"Stay again.","said":"say again","tags":{"intent":"say_again"}}
+{"heard":"Speedbird one two three, stand by.","said":"Speedbird one two three standby","tags":{"callsign":"BAW123","intent":"standby"}}
+{"heard":"Speedbird one two three, request taxi.","said":"Speedbird one two three request taxi","tags":{"callsign":"BAW123","intent":"say_again","reason":"off_grammar"}}

@@ -24,6 +24,8 @@ type Parser struct {
 	roster map[string]string
 	// controller: the controller side (grammar.Controller), not the pilot's
 	controller bool
+	// expect: the readbacks the controller waits for (Expect)
+	expect []map[string]string
 }
 
 // NewParser returns a parser with an empty roster.
@@ -84,6 +86,14 @@ func (p *Parser) Parse(text string) voicegoio.Recognition {
 	if p.controller {
 		return p.parseController(text)
 	}
+	rec := p.parsePilot(text)
+	if len(p.expect) > 0 {
+		rec = p.expected(tokenize(text), rec)
+	}
+	return rec
+}
+
+func (p *Parser) parsePilot(text string) voicegoio.Recognition {
 	toks := tokenize(text)
 	rec := voicegoio.Recognition{Text: text, Tags: map[string]string{}}
 
@@ -271,7 +281,7 @@ func level(toks []string, i int) (string, int) {
 		d, j := digits(toks, i+2)
 		// A level of more than three digits ("one two one zero zero") is
 		// none: misheard, said again, never guessed.
-		if d == "" || len(d) > 3 {
+		if d == "" || len(d) > 3 || !strings.HasSuffix(d, "0") {
 			return "", i
 		}
 		return "FL" + d, j
@@ -294,6 +304,11 @@ func level(toks []string, i int) (string, int) {
 	if j < len(toks) && toks[j] == "hundred" {
 		v, _ := strconv.Atoi(d)
 		return strconv.Itoa(v * 100), j + 1
+	}
+	// Every level and altitude ends in zero (FL350, 5000): "three two one"
+	// is a misheard code, not a level.
+	if !strings.HasSuffix(d, "0") {
+		return "", i
 	}
 	return d, j
 }
@@ -514,6 +529,11 @@ func parseBody(toks []string) (intent, value string) {
 			// puts the level before the phrase that identifies the check-in.
 			v = findLevel(toks)
 		}
+		// "passing" or "level" with no level heard is no check-in: the level
+		// is what it carries.
+		if v == "" && !has(toks, "with you") {
+			return "", ""
+		}
 		return "checkin", v
 	}
 	return "", ""
@@ -572,7 +592,7 @@ func parseRequest(toks []string) (intent, value string) {
 // on, and an unrecognised nature must never downgrade a mayday.
 var natures = map[string]string{
 	"engine failure": "engine_failure", "engine fire": "engine_fire",
-	"fire on board": "fire", "smoke in the cockpit": "smoke", "smoke": "smoke", "smoking": "smoke",
+	"fire on board": "fire", "smoke in the cockpit": "smoke", "smoke": "smoke", "smoking": "smoke", "engine fare": "engine_failure", "low view": "low_fuel",
 	"low fuel": "low_fuel", "fuel emergency": "low_fuel", "minimum fuel": "low_fuel",
 	"medical emergency": "medical", "medical": "medical",
 	"hydraulic failure": "hydraulic", "electrical failure": "electrical",

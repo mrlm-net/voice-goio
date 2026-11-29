@@ -63,3 +63,26 @@ func TestFindHeard(t *testing.T) {
 		}
 	}
 }
+
+func TestHeardLiveRun2(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"walk four three two one", "squawk four three two one"},
+		{"taxi via alpha free den bravo", "taxi via alpha three then bravo"},
+		{"request feedback", "request pushback"},
+		{"kilo echo november alpha gulf", "kilo echo november alpha golf"},
+		{"calls onboard one four seven", "souls on board one four seven"},
+		{"falls on board", "souls on board"},
+		{"request turn to zero degrees", "request turn two zero degrees"},
+		{"reduce speed to five zero knots", "reduce speed two five zero knots"},
+		{"reduce speed to two five zero knots", "reduce speed to two five zero knots"},
+		{"one two one decimal liner", "one two one decimal niner"},
+		// Left alone outside their context.
+		{"we walk to the stand", "we walk to the stand"},
+		{"feedback on the approach", "feedback on the approach"},
+		{"free of traffic", "free of traffic"},
+	} {
+		if got := strings.Join(Heard(strings.Fields(c.in)), " "); got != c.want {
+			t.Errorf("Heard(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
