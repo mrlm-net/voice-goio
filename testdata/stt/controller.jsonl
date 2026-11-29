@@ -1,5 +1,5 @@
 # Controller corpus (grammar/controller.grxml, fake.NewControllerParser): the
-# player as TWR and GND. The first line sets the aircraft on frequency; every
+# player as TWR, GND, APP and ACC. The first line sets the aircraft on frequency; every
 # line after it is one push to talk cycle with every tag the grammar must
 # produce (intent, callsign, value and the further tags).
 {"callsigns": ["BAW123", "CSA1234", "DLH4EK"]}
@@ -33,4 +33,35 @@
 {"text": "Lufthansa four echo kilo vacate right", "tags": {"intent": "vacate", "callsign": "DLH4EK", "side": "right"}}
 {"text": "say again", "tags": {"intent": "say_again"}}
 {"text": "Speedbird one two three standby", "tags": {"intent": "standby", "callsign": "BAW123"}}
+{"text": "Lufthansa four echo kilo descend flight level eight zero", "tags": {"intent": "descend", "callsign": "DLH4EK", "value": "FL80"}}
+{"text": "Lufthansa four echo kilo descend to altitude four thousand feet QNH one zero one three", "tags": {"intent": "descend", "callsign": "DLH4EK", "value": "4000", "qnh": "1013"}}
+{"text": "Speedbird one two three climb and maintain flight level two four zero", "tags": {"intent": "climb", "callsign": "BAW123", "value": "FL240"}}
+{"text": "Speedbird one two three when ready descend flight level one two zero", "tags": {"intent": "descend", "callsign": "BAW123", "value": "FL120", "when_ready": "true"}}
+{"text": "CSA Lines one two three four expedite descent flight level one zero zero", "tags": {"intent": "descend", "callsign": "CSA1234", "value": "FL100", "expedite": "true"}}
+{"text": "CSA Lines one two three four climb five thousand five hundred feet", "tags": {"intent": "climb", "callsign": "CSA1234", "value": "5500"}}
+{"text": "CSA Lines one two three four descend flight level three two one", "tags": {"intent": "say_again", "callsign": "CSA1234", "reason": "off_grammar"}}
+{"text": "Speedbird one two three turn left heading two seven zero", "tags": {"intent": "heading", "callsign": "BAW123", "value": "270", "turn": "left"}}
+{"text": "Speedbird one two three fly heading zero niner zero", "tags": {"intent": "heading", "callsign": "BAW123", "value": "090"}}
+{"text": "Speedbird one two three continue present heading", "tags": {"intent": "heading", "callsign": "BAW123", "present": "true"}}
+{"text": "Lufthansa four echo kilo turn right heading two four zero descend three thousand feet", "tags": {"intent": "descend", "callsign": "DLH4EK", "value": "3000", "heading": "240", "turn": "right"}}
+{"text": "CSA Lines one two three four proceed direct kilo echo november alpha golf", "tags": {"intent": "direct", "callsign": "CSA1234", "value": "KENAG"}}
+{"text": "CSA Lines one two three four direct to OKLUK", "tags": {"intent": "direct", "callsign": "CSA1234", "value": "OKLUK"}}
+{"text": "Speedbird one two three reduce speed two two zero knots", "tags": {"intent": "speed", "callsign": "BAW123", "value": "220", "adjust": "reduce"}}
+{"text": "Speedbird one two three increase speed to two five zero knots", "tags": {"intent": "speed", "callsign": "BAW123", "value": "250", "adjust": "increase"}}
+{"text": "Speedbird one two three maintain one six zero knots", "tags": {"intent": "speed", "callsign": "BAW123", "value": "160", "adjust": "maintain"}}
+{"text": "Speedbird one two three speed one eight zero knots", "tags": {"intent": "speed", "callsign": "BAW123", "value": "180"}}
+{"text": "Speedbird one two three no speed restriction", "tags": {"intent": "speed", "callsign": "BAW123", "restriction": "none"}}
+{"text": "Lufthansa four echo kilo cleared ILS approach runway two four", "tags": {"intent": "approach", "callsign": "DLH4EK", "value": "24", "approach_type": "ils"}}
+{"text": "Lufthansa four echo kilo cleared for the ILS approach runway two seven left report established", "tags": {"intent": "approach", "callsign": "DLH4EK", "value": "27L", "approach_type": "ils", "report": "established"}}
+{"text": "CSA Lines one two three four cleared RNAV approach runway zero six", "tags": {"intent": "approach", "callsign": "CSA1234", "value": "06", "approach_type": "rnav"}}
+{"text": "CSA Lines one two three four cleared visual approach runway three zero", "tags": {"intent": "approach", "callsign": "CSA1234", "value": "30", "approach_type": "visual"}}
+{"text": "Lufthansa four echo kilo turn left heading two two zero cleared ILS runway two four", "tags": {"intent": "approach", "callsign": "DLH4EK", "value": "24", "approach_type": "ils", "heading": "220", "turn": "left"}}
+{"text": "Speedbird one two three report established", "tags": {"intent": "report", "callsign": "BAW123", "value": "established"}}
+{"text": "Speedbird one two three squawk four three two one", "tags": {"intent": "squawk", "callsign": "BAW123", "value": "4321"}}
+{"text": "Speedbird one two three squawk ident", "tags": {"intent": "ident", "callsign": "BAW123"}}
+{"text": "Speedbird one two three squawk four three two niner", "tags": {"intent": "say_again", "callsign": "BAW123", "reason": "off_grammar"}}
+{"text": "Speedbird one two three contact approach one one niner decimal four", "tags": {"intent": "handoff", "callsign": "BAW123", "value": "119.4", "station": "approach"}}
+{"text": "Lufthansa four echo kilo contact director one one niner decimal three seven five", "tags": {"intent": "handoff", "callsign": "DLH4EK", "value": "119.375", "station": "director"}}
+{"text": "CSA Lines one two three four contact Praha radar one two seven decimal one two five", "tags": {"intent": "handoff", "callsign": "CSA1234", "value": "127.125", "station": "radar"}}
+{"text": "CSA Lines one two three four contact approach", "tags": {"intent": "handoff", "callsign": "CSA1234", "station": "approach"}}
 {"text": "Speedbird one two three request taxi", "tags": {"intent": "say_again", "callsign": "BAW123", "reason": "off_grammar"}}

@@ -43,7 +43,7 @@ func TestControllerParserAgainstCorpus(t *testing.T) {
 			t.Errorf("%q\n  got  %v\n  want %v", l.Text, got, l.Tags)
 		}
 	}
-	if n < 25 {
+	if n < 60 {
 		t.Errorf("%d corpus lines", n)
 	}
 }
@@ -76,7 +76,8 @@ func TestControllerGrammarIntents(t *testing.T) {
 		}
 	}
 	for _, in := range []string{"startup", "pushback", "pushstart", "taxi", "upto", "hold", "cross", "handoff",
-		"lineup", "lineupbehind", "takeoff", "abort", "land", "goaround", "vacate"} {
+		"lineup", "lineupbehind", "takeoff", "abort", "land", "goaround", "vacate",
+		"descend", "climb", "heading", "direct", "speed", "approach", "squawk", "ident", "report"} {
 		if !want[in] {
 			t.Errorf("engine verb %q not in the corpus", in)
 		}
