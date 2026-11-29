@@ -7,6 +7,9 @@ compatibility surface.
 
 ## [Unreleased]
 
+### Added
+- `voicecheck recog -mic -keep <dir>`: save each live recording, to replay a real voice through another model with `-reuse -wav <dir>`.
+
 ## [0.25.0] - 2026-11-29
 
 ### Added

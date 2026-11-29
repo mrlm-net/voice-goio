@@ -18,6 +18,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -259,6 +260,7 @@ func cmdRecog(args []string) error {
 		model   = fs.String("model", "", "whisper: ggml model file (whisper.InstallModel)")
 		bin     = fs.String("bin", "", "whisper: whisper-cli (default: beside the model, else PATH)")
 		mic     = fs.Bool("mic", false, "whisper: say each phrase into the microphone (Enter to start and to stop)")
+		keep    = fs.String("keep", "", "whisper -mic: save each recording here, named as -wav names them, to replay later with -reuse -wav")
 		device  = fs.String("device", "", "whisper -mic: microphone, an index or part of its name (voicecheck devices)")
 	)
 	fs.BoolVar(&reuse, "reuse", false, "-wav: keep the WAVs already in the folder (same corpus and voice), to compare engines or models on the same audio")
@@ -302,6 +304,13 @@ func cmdRecog(args []string) error {
 		opt := whisper.Options{Bin: *bin, Model: *model, Controller: controller}
 		if *mic {
 			opt.Recorder = whisper.MicRecorder(*device)
+			if *keep != "" {
+				if err := os.MkdirAll(*keep, 0o755); err != nil {
+					return err
+				}
+				kept = &keepRecorder{Recorder: opt.Recorder, dir: *keep}
+				opt.Recorder = kept
+			}
 		}
 		rec, err := whisper.New(opt)
 		if err != nil {
@@ -378,7 +387,7 @@ func recogLive(rec voicegoio.STT, lines []fake.ScriptLine, minPct float64, enter
 	in := bufio.NewReader(os.Stdin)
 
 	var total, exact int
-	for _, l := range lines {
+	for i, l := range lines {
 		if len(l.Callsigns) > 0 {
 			cs := make([]voicegoio.Callsign, 0, len(l.Callsigns))
 			for _, id := range l.Callsigns {
@@ -391,6 +400,9 @@ func recogLive(rec voicegoio.STT, lines []fake.ScriptLine, minPct float64, enter
 			continue
 		}
 		total++
+		if kept != nil {
+			kept.name = fmt.Sprintf("%03d.wav", i)
+		}
 		say := l.Text
 		if strings.ContainsAny(say, "0123456789") {
 			say = normalise.Spoken(say, voicegoio.ICAO)
@@ -532,6 +544,43 @@ func recogFiles(lines []fake.ScriptLine, minPct float64, wavDir, ttsName string,
 		}
 	}
 	return report(exact, total, minPct)
+}
+
+// kept: recog -mic -keep saves each recording.
+var kept *keepRecorder
+
+// keepRecorder copies each recording into dir under name before the
+// recogniser removes it, so a live run can be replayed (-reuse -wav dir).
+type keepRecorder struct {
+	whisper.Recorder
+	dir, name string
+}
+
+func (k *keepRecorder) Stop() (string, error) {
+	path, err := k.Recorder.Stop()
+	if err != nil || k.name == "" {
+		return path, err
+	}
+	if b, rerr := os.ReadFile(path); rerr == nil {
+		if werr := os.WriteFile(filepath.Join(k.dir, k.name), b, 0o644); werr != nil {
+			fmt.Fprintf(os.Stderr, "keep %s: %v\n", k.name, werr)
+		}
+	}
+	return path, nil
+}
+
+func (k *keepRecorder) Warm() error {
+	if w, ok := k.Recorder.(whisper.Warmer); ok {
+		return w.Warm()
+	}
+	return nil
+}
+
+func (k *keepRecorder) Close() error {
+	if c, ok := k.Recorder.(io.Closer); ok {
+		return c.Close()
+	}
+	return nil
 }
 
 // renderPhrase writes say in voice to path, at rate (0 the engine's).
