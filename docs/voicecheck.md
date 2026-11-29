@@ -68,6 +68,7 @@ go run ./cmd/voicecheck recog -backend whisper -mic -device "PRO X" -model ggml-
 | `-reuse` | | With `-wav`: keep the WAVs already in the folder (same corpus and voice). piper renders differently each time; this compares engines or models on the same audio. |
 | `-voice` | | With `-wav`: every phrase in this voice, `model[#speaker]` (an accent: `cs_CZ-jirka-medium`). |
 | `-model`, `-bin` | | whisper: the ggml model and whisper-cli (default beside the model, else PATH). |
+| `-keep` | | whisper `-mic`: save each recording here, named as `-wav` names them; `recog -reuse -wav <dir> -model <other>` then replays the real voice through another model or parser. |
 | `-mic`, `-device` | | whisper: say each phrase into the microphone, Enter to start and to stop; `-device` an index or part of the name (`voicecheck devices`). |
 
 ## voices
