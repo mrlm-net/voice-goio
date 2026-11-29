@@ -74,6 +74,7 @@ Remove it, or drop the `replace`, before a release build.
 | `v0.21.1` | `stt/fake`: "down to <level>" is a level readback, not a check-in. |
 | `v0.22.0` | `voicecheck recog -speakers`; `stt/fake` accepts more pilot deviations ("nier", "runway vacate", "speed bird"), controller "clear to land". |
 | `v0.22.1` | Piper resolves models through the voice pool: foreign voices read English with their accent override; pl/es accent models found. |
+| `v0.23.0` | Accent deviations from a live Czech-speaker run (37 → 47 of 54), live replay corpus; an impossible flight level is say_again; `voicecheck recog -reuse`. |
 
 The full notes are in the [changelog](/docs/changelog).
 
