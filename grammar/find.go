@@ -1,5 +1,7 @@
 package grammar
 
+import "strings"
+
 // Find is the intent of the command said somewhere in text: free text from
 // a recogniser that transcribes (stt/whisper), where the player says the
 // station and the callsign around the call — "Prague Ground, OK-ABC,
@@ -12,16 +14,19 @@ package grammar
 //   - a phrase of one word ("on", "zero", "check") only when it is all that
 //     was said, so a number or a word inside a longer call is never taken
 //     for a checklist answer;
+//   - words are first read as a human hears them (Heard): "reckless taxi"
+//     is request taxi, "vilco" wilco, a correction keeps what is corrected;
 //   - the longest phrase wins; two intents matched equally well are not
 //     guessed (ok false).
 //
 // Pass text with numbers as words (whisper.Spoken), as phrases are written.
 func Find(cmds []Command, text string) (intent string, ok bool) {
-	said := Words(text)
+	// As a human hears it: an accent's sounds, a pilot's correction (Heard).
+	said := Heard(Words(text))
 	if len(said) == 0 {
 		return "", false
 	}
-	if i, ok := Match(cmds, text); ok {
+	if i, ok := Match(cmds, strings.Join(said, " ")); ok {
 		return i, true
 	}
 	best, bestLen, bestExact, tie := "", 0, 0, false

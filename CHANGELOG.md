@@ -7,6 +7,13 @@ compatibility surface.
 
 ## [Unreleased]
 
+### Added
+- `grammar.Heard`: the words of a transmission as a human hears them — the accent and near-miss rules of the ATC parser, shared — and a pilot's own correction ("heading two seven zero, correction, two eight zero" keeps two eight zero; a number corrects the number before it, words correct from where the same word was said).
+
+### Changed
+- `grammar.Find` reads the text through `Heard` first, so crew and radio calls get the accent tolerance ("reckless taxi", "red west pushback", "vilco") and corrections.
+- `stt/fake` uses `grammar.Heard` (one set of rules); its parsers take corrections too.
+
 ## [0.24.0] - 2026-11-29
 
 ### Added
