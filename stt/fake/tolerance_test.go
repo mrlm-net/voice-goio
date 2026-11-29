@@ -92,6 +92,10 @@ func TestAccentDeviations(t *testing.T) {
 		{"Taxi two stand for two via bravo alpha oscar kilo alpha bravo charlie", "readback_taxi", "OK-ABC", "B A"},
 		{"CSA Lines one two three four cleared to Prague to walk seven three two one", "readback_clearance", "CSA1234", "7321"},
 		{"In bird one two three reckless descent", "request_descent", "BAW123", ""},
+		// A pilot's own correction: what is corrected counts.
+		{"Speedbird one two three heading two seven zero correction two eight zero", "readback_heading", "BAW123", "280"},
+		{"Speedbird one two three descending flight level one two zero correction one zero zero", "readback_altitude", "BAW123", "FL100"},
+		{"Speedbird one two three squawk four three two one correction four three two two", "readback_squawk", "BAW123", "4322"},
 		// A turn of zero degrees was misheard: asked again.
 		{"Speedbird one two three request deviation zero degrees left", "say_again", "BAW123", ""},
 		// Not before what they stand for: left as said.
