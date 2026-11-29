@@ -66,3 +66,34 @@ func TestControllerClearSlip(t *testing.T) {
 		}
 	}
 }
+
+// An accent's sounds, from a live run (testdata/stt/live-cz-base.jsonl),
+// and where they must not apply.
+func TestAccentDeviations(t *testing.T) {
+	p := NewParser()
+	p.SetCallsigns([]voicegoio.Callsign{{ICAO: "DLH4EK"}, {ICAO: "CSA1234"}, {ICAO: "OK-ABC"}, {ICAO: "RYR89AB"}})
+	for _, c := range []struct {
+		say, intent, callsign, value string
+	}{
+		{"Lufthansa four echo kilo adding zero niner zero", "readback_heading", "DLH4EK", "090"},
+		{"Lufthansa four echo kilo reckless climb flight level three seven zero", "request_climb", "DLH4EK", "FL370"},
+		{"Oscar kilo alpha bravo charlie red west pushback", "request_pushback", "OK-ABC", ""},
+		{"Oscar kilo alpha bravo charlie regular taxi", "request_taxi", "OK-ABC", ""},
+		{"Oscar kilo alpha bravo charlie vilco", "wilco", "OK-ABC", ""},
+		{"Ryanair eight liner alpha bravo ready for departure", "report_ready", "RYR89AB", ""},
+		{"USA Lines one two three four runway vacate", "report_vacated", "CSA1234", ""},
+		{"this sent three thousand feet CSM lines one two three four", "readback_altitude", "CSA1234", "3000"},
+		// Not before what they stand for: left as said.
+		{"Lufthansa four echo kilo adding fuel", "say_again", "DLH4EK", ""},
+		{"Oscar kilo alpha bravo charlie regular", "say_again", "OK-ABC", ""},
+		// A level that cannot be is asked again, never taken for a check-in.
+		{"Ryanair eight niner alpha bravo descending flight level one two one zero zero", "say_again", "RYR89AB", ""},
+		// A short airline word near another: only with its name right.
+		{"USA one two three four runway vacated", "report_vacated", "", ""},
+	} {
+		r := p.Parse(c.say)
+		if r.Tags[voicegoio.TagIntent] != c.intent || r.Tags[voicegoio.TagCallsign] != c.callsign || r.Tags[voicegoio.TagValue] != c.value {
+			t.Errorf("%q: got %v, want %s %s %s", c.say, r.Tags, c.intent, c.callsign, c.value)
+		}
+	}
+}

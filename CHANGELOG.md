@@ -8,7 +8,12 @@ compatibility surface.
 ## [Unreleased]
 
 ### Added
+- `testdata/stt/live-cz-base.jsonl` and `TestLiveCorpus`: what whisper heard from a real Czech speaker on a headset, replayed through the parser with a floor that only goes up.
 - `voicecheck recog -reuse`: keep the WAVs already rendered, to compare models or engines on the same audio (piper renders differently each time).
+
+### Changed
+- `stt/fake`: accent deviations from the live run accepted, realism first, each only before what it stands for: "adding" for heading before a number; "reckless", "red west", "regular", "rex" for request before what is requested; "vilco" for wilco; "liner" for niner among digits; "this sent", "dissent", "resent" for descend before a level; a short airline word one letter off with its name right ("USA Lines", "CSM Lines" for CSA Lines). Live score 37 → 47 of 54.
+- `stt/fake`: "flight level" with no possible level after it (more than three digits) is say_again, never a check-in.
 
 ## [0.22.1] - 2026-11-28
 
