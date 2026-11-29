@@ -97,6 +97,12 @@ func (p *Parser) Parse(text string) voicegoio.Recognition {
 		// one zero zero, Speedbird one two three".
 		intent, value = parseBody(toks)
 	}
+	// "flight level" said with no level heard ("one two one zero zero"):
+	// the level is what a controller acts on, so it is asked again, never
+	// taken for a check-in. A distress call keeps its intent.
+	if intent != "mayday" && intent != "pan_pan" && unclearLevel(toks) {
+		intent = ""
+	}
 	if intent == "" {
 		rec.Tags[voicegoio.TagIntent] = voicegoio.IntentSayAgain
 		if callsign == "" {
@@ -237,6 +243,18 @@ func letters(toks []string, i int) (string, int) {
 	return string(b), i
 }
 
+// unclearLevel reports "flight level" with no level after it.
+func unclearLevel(toks []string) bool {
+	for i := 0; i+1 < len(toks); i++ {
+		if toks[i] == "flight" && toks[i+1] == "level" {
+			if v, _ := level(toks, i); v == "" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // level parses any of the ways an altitude is spoken:
 // "flight level three five zero" -> FL350, "five thousand" -> 5000,
 // "two thousand five hundred" -> 2500.
@@ -247,7 +265,9 @@ func level(toks []string, i int) (string, int) {
 	}
 	if i+1 < len(toks) && toks[i] == "flight" && toks[i+1] == "level" {
 		d, j := digits(toks, i+2)
-		if d == "" {
+		// A level of more than three digits ("one two one zero zero") is
+		// none: misheard, said again, never guessed.
+		if d == "" || len(d) > 3 {
 			return "", i
 		}
 		return "FL" + d, j

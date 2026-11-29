@@ -18,7 +18,53 @@ var alike = map[string]string{
 	"affirmative": "affirm",
 	"centre":      "center",
 	"nier":        "niner",
+	// A w said as v (Czech, German, Polish…).
+	"vilco": "wilco", "vilko": "wilco",
 }
+
+// heardAs are words that stand for a phraseology word only before what
+// follows it in a call; elsewhere they are left as they are.
+var heardAs = []struct {
+	words []string // as heard
+	want  string   // the phraseology word(s)
+	next  func(string) bool
+}{
+	// "heading" with a silent h: "adding two seven zero".
+	{[]string{"adding"}, "heading", isDigitWord},
+	{[]string{"eading"}, "heading", isDigitWord},
+	// "request" said with an accent ("rekvest"), before what is requested.
+	{[]string{"reckless"}, "request", requested},
+	{[]string{"rekvest"}, "request", requested},
+	{[]string{"rekwest"}, "request", requested},
+	{[]string{"regular"}, "request", requested},
+	{[]string{"rex"}, "request", requested},
+	{[]string{"red", "west"}, "request", requested},
+	{[]string{"wreck", "west"}, "request", requested},
+	// "descend" or "descent" heard apart, before the level.
+	{[]string{"this", "sent"}, "descend", leveled},
+	{[]string{"dissent"}, "descent", leveled},
+	{[]string{"resent"}, "descent", leveled},
+	// "niner" with an l, among the digits of a callsign or a value.
+	{[]string{"liner"}, "niner", isDigitOrLetter},
+}
+
+func isDigitWord(w string) bool { _, ok := digitWord[w]; return ok }
+
+func isDigitOrLetter(w string) bool { return digitOrLetter(w) }
+
+// requested: what a pilot requests, the word after "request".
+func requested(w string) bool {
+	switch w {
+	case "climb", "descent", "descend", "direct", "pushback", "push", "taxi", "startup", "start",
+		"deviation", "turn", "higher", "lower", "level", "vectors", "landing", "takeoff", "departure",
+		"immediate", "return", "frequency", "change", "heading", "speed", "lineup", "line":
+		return true
+	}
+	return false
+}
+
+// leveled: what follows descend in a level instruction.
+func leveled(w string) bool { return w == "to" || w == "flight" || isDigitWord(w) }
 
 // alikePairs are two words said or heard for others.
 var alikePairs = map[[2]string]string{
@@ -68,6 +114,11 @@ func tolerate(toks []string) []string {
 				continue
 			}
 		}
+		if w, n := heardBefore(toks[i:]); n > 0 {
+			out = append(out, w)
+			i += n - 1
+			continue
+		}
 		if w, ok := alike[toks[i]]; ok {
 			out = append(out, w)
 			continue
@@ -75,6 +126,19 @@ func tolerate(toks []string) []string {
 		out = append(out, toks[i])
 	}
 	return out
+}
+
+// heardBefore matches a heardAs entry at the start of toks, with the word
+// after it what the entry needs; n is how many tokens it took, 0 none.
+func heardBefore(toks []string) (string, int) {
+	for _, h := range heardAs {
+		n := len(h.words)
+		if len(toks) <= n || !equal(toks[:n], h.words) || !h.next(toks[n]) {
+			continue
+		}
+		return h.want, n
+	}
+	return "", 0
 }
 
 // repeats counts how many times the pair starts toks over.
@@ -95,7 +159,13 @@ func (p *Parser) matchCallsignLoose(toks []string) (string, []string) {
 	var at, n int
 	for spoken, icao := range p.roster {
 		words := strings.Fields(spoken)
-		if len(words) < 2 || len(words[0]) < 4 || digitOrLetter(words[0]) {
+		if len(words) < 2 || digitOrLetter(words[0]) {
+			continue
+		}
+		// A short airline word ("csa") only with the name after it said
+		// right ("lines"): "usa lines", "csm lines" for CSA Lines.
+		short := len(words[0]) < 4
+		if short && (len(words) < 3 || digitOrLetter(words[1])) {
 			continue
 		}
 		for start := 0; start < len(toks); start++ {
@@ -106,7 +176,11 @@ func (p *Parser) matchCallsignLoose(toks []string) (string, []string) {
 					continue
 				}
 				airline := strings.Join(toks[start:start+split], "")
-				if !nearWord(airline, words[0]) || !equal(toks[start+split:end], words[1:]) {
+				near := nearWord(airline, words[0])
+				if short {
+					near = split == 1 && len(airline) == len(words[0]) && editDistance(airline, words[0]) <= 1
+				}
+				if !near || !equal(toks[start+split:end], words[1:]) {
 					continue
 				}
 				if found != "" && found != icao {
