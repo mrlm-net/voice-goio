@@ -121,6 +121,19 @@ func (r *Recognizer) SetCallsigns(cs []voicegoio.Callsign) error {
 	return nil
 }
 
+// Expect sets the readbacks the controller waits for, as the tags they
+// would carry (intent, callsign, value), so a readback is understood as a
+// controller who knows the instruction understands it (fake.Parser.Expect):
+// a garbled callsign with the expected value is that readback, a clearly
+// different value is a readback error (tag readback=mismatch). Expect()
+// clears. Whisper's prompt is left alone, so it never writes what was
+// expected instead of what was said.
+func (r *Recognizer) Expect(expected ...map[string]string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.parser.Expect(expected...)
+}
+
 // Warmer is a recorder that can open its microphone ahead of the first
 // press (WaveInRecorder with KeepOpen).
 type Warmer interface{ Warm() error }
@@ -274,7 +287,10 @@ func (r *Recognizer) prompt() string {
 		names = append(names, s)
 	}
 	if len(names) > 0 {
-		p += " Callsigns: " + strings.Join(names, ", ") + "."
+		// The callsigns first: whisper reads the start of the audio as the
+		// prompt's continuation and drops words the prompt ended with, so a
+		// prompt ending on a callsign lost that callsign at the start of a call.
+		p = "Callsigns: " + strings.Join(names, ", ") + ". " + p
 	}
 	return p
 }

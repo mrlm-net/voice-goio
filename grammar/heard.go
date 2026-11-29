@@ -17,7 +17,15 @@ import "strings"
 // Words are lower case, as Words gives them; numbers as words
 // (whisper.Spoken).
 func Heard(words []string) []string {
-	return corrected(heard(words))
+	var in []string
+	for _, w := range words {
+		if s, ok := split[w]; ok {
+			in = append(in, s...)
+			continue
+		}
+		in = append(in, w)
+	}
+	return corrected(heard(in))
 }
 
 // alike maps a word to the phraseology word it is said or heard as.
@@ -64,8 +72,15 @@ var heardAs = []struct {
 	{[]string{"liner"}, "niner", isDigitOrLetter},
 	// "souls on board" heard as "source on board".
 	{[]string{"source"}, "souls", func(w string) bool { return w == "on" }},
-	// "squawk" heard as "to walk", before the code.
+	// "squawk" heard as "to walk" or "walk", before the code.
 	{[]string{"to", "walk"}, "squawk", isDigitWord},
+	{[]string{"walk"}, "squawk", isDigitWord},
+	// th said as f or d (Czech, German…): "free" three, "den" then.
+	{[]string{"free"}, "three", isDigitWord},
+	{[]string{"den"}, "then", isDigitOrLetter},
+	{[]string{"calls"}, "souls", func(w string) bool { return w == "on" }},
+	{[]string{"falls"}, "souls", func(w string) bool { return w == "on" }},
+	{[]string{"toes"}, "souls", func(w string) bool { return w == "on" }},
 }
 
 // heardBetween are words that stand for a phraseology word only between
@@ -79,7 +94,18 @@ var heardBetween = []struct {
 	{[]string{"the", "table"}, "decimal", isDigitWord, isDigitWord},
 	// "two" heard as "to" in "deviation two zero degrees".
 	{[]string{"to"}, "two", func(w string) bool { return w == "deviation" }, isDigitWord},
+	// "three" said "free" after a taxiway letter or a digit: "alpha free".
+	{[]string{"free"}, "three", isDigitOrLetter, nil},
+	// "golf" heard as "gulf", spelling a name or a waypoint.
+	{[]string{"gulf"}, "golf", isDigitOrLetter, nil},
+	// "niner" heard as "liner" at the end of a frequency: "decimal liner".
+	{[]string{"liner"}, "niner", func(w string) bool { return w == "decimal" || isDigitWord(w) }, nil},
+	// "pushback" heard as "feedback", requested.
+	{[]string{"feedback"}, "pushback", func(w string) bool { return w == "request" || w == "requesting" }, nil},
 }
+
+// split are words heard as one that are two.
+var split = map[string][]string{"onboard": {"on", "board"}}
 
 // alikePairs are two words said or heard for others.
 var alikePairs = map[[2]string]string{
@@ -159,6 +185,16 @@ func heard(toks []string) []string {
 		// "via bravo an alpha": and, between two taxiway letters only.
 		if toks[i] == "an" && len(out) > 0 && i+1 < len(toks) && letterWords[out[len(out)-1]] && letterWords[toks[i+1]] {
 			out = append(out, "and")
+			continue
+		}
+		// "speed to five zero": two, when the speed has only two digits left.
+		if toks[i] == "to" && len(out) > 0 && out[len(out)-1] == "speed" && digitRun(toks[i+1:]) == 2 {
+			out = append(out, "two")
+			continue
+		}
+		// "request turn to zero degrees": two, before the degrees.
+		if toks[i] == "to" && len(out) > 0 && out[len(out)-1] == "turn" && i+1 < len(toks) && isDigitWord(toks[i+1]) && degreesWithin(toks[i+1:], 4) {
+			out = append(out, "two")
 			continue
 		}
 		if w, n := heardBefore(toks[i:]); n > 0 {
@@ -248,12 +284,34 @@ func heardBefore(toks []string) (string, int) {
 func heardIn(prev string, toks []string) (string, int) {
 	for _, h := range heardBetween {
 		n := len(h.words)
-		if len(toks) <= n || !equalWords(toks[:n], h.words) || !h.prev(prev) || !h.next(toks[n]) {
+		if len(toks) < n || !equalWords(toks[:n], h.words) || !h.prev(prev) {
+			continue
+		}
+		if h.next != nil && (len(toks) == n || !h.next(toks[n])) {
 			continue
 		}
 		return h.want, n
 	}
 	return "", 0
+}
+
+// digitRun is how many digit words toks starts with.
+func digitRun(toks []string) int {
+	n := 0
+	for n < len(toks) && isDigitWord(toks[n]) {
+		n++
+	}
+	return n
+}
+
+// degreesWithin reports "degrees" among the first n words.
+func degreesWithin(toks []string, n int) bool {
+	for i := 0; i < len(toks) && i < n; i++ {
+		if toks[i] == "degrees" || toks[i] == "degree" {
+			return true
+		}
+	}
+	return false
 }
 
 // repeats counts how many times the pair starts toks over.

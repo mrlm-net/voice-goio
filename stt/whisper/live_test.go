@@ -16,22 +16,42 @@ import (
 // exactly: a real voice through whisper, so a parser change that loses one
 // shows here. Raise it with every deviation accepted; never lower it to
 // make a change pass.
-var liveFloor = map[string]int{
-	"live-cz-base.jsonl":  49,
-	"live-cz-small.jsonl": 53,
+//
+// controller: the controller grammar; expect: each readback told its
+// instruction first (Recognizer.Expect), as the controller knows it.
+var liveFloor = []struct {
+	file               string
+	controller, expect bool
+	floor              int
+}{
+	{"live-cz-base.jsonl", false, false, 49},
+	{"live-cz-small.jsonl", false, false, 53},
+	{"live-cz2-base.jsonl", false, false, 38},
+	{"live-cz2-base.jsonl", false, true, 41},
+	{"live-cz2-small.jsonl", false, false, 48},
+	{"live-cz2-small.jsonl", false, true, 51},
+	{"live-cz2-ctl-base.jsonl", true, false, 30},
+	{"live-cz2-ctl-small.jsonl", true, false, 31},
 }
 
 // TestLiveCorpus replays what whisper heard from a real speaker
 // (testdata/stt/live-*.jsonl) through Written, Spoken and the parser.
 func TestLiveCorpus(t *testing.T) {
-	for name, floor := range liveFloor {
+	for _, lc := range liveFloor {
+		name, floor := lc.file, lc.floor
+		if lc.expect {
+			name += "+expect"
+		}
 		t.Run(name, func(t *testing.T) {
-			f, err := os.Open(filepath.Join("..", "..", "testdata", "stt", name))
+			f, err := os.Open(filepath.Join("..", "..", "testdata", "stt", lc.file))
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer f.Close()
 			p := fake.NewParser()
+			if lc.controller {
+				p = fake.NewControllerParser()
+			}
 			var cs []voicegoio.Callsign
 			total, exact := 0, 0
 			sc := bufio.NewScanner(f)
@@ -58,6 +78,11 @@ func TestLiveCorpus(t *testing.T) {
 					continue
 				}
 				total++
+				if lc.expect && strings.HasPrefix(l.Tags[voicegoio.TagIntent], "readback_") {
+					p.Expect(l.Tags)
+				} else {
+					p.Expect()
+				}
 				got := p.Parse(Spoken(Written(l.Heard, cs)))
 				if got.Confidence < 0.5 {
 					got.Tags = map[string]string{voicegoio.TagIntent: voicegoio.IntentSayAgain}

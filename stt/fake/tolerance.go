@@ -49,7 +49,7 @@ func (p *Parser) matchCallsignLoose(toks []string) (string, []string) {
 					near = true
 				}
 				if short {
-					near = split == 1 && len(airline) == len(words[0]) && editDistance(airline, words[0]) <= 2
+					near = split == 1 && len(airline) >= 2 && editDistance(airline, words[0]) <= 2
 				}
 				if !near || !equal(toks[start+split:end], words[1:]) {
 					continue

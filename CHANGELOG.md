@@ -8,7 +8,20 @@ compatibility surface.
 ## [Unreleased]
 
 ### Added
+- Expected readbacks: `whisper.Recognizer.Expect` and `fake.Parser.Expect` take the readbacks the controller waits for; a garbled callsign or keyword with the expected value is that readback (`expected=true`, 0.85), a clear other value is a readback error (`readback=mismatch`, `expected_value`).
 - `voicecheck recog -mic -keep <dir>`: save each live recording, to replay a real voice through another model with `-reuse -wav <dir>`.
+- `voicecheck recog -expect` (readbacks told their instruction) and `-heard <file>` (what was said, heard and wanted per line, the live corpus format).
+- A second live corpus, pilot and controller (`testdata/stt/live-cz2-*.jsonl`), with floors in `TestLiveCorpus`.
+
+### Changed
+- Whisper's prompt puts the callsigns first: whisper dropped a callsign the prompt ended with from the start of the call.
+- More accent deviations: "walk" for squawk before a code, "free" for three and "den" for then (th said as f, d), "feedback" for pushback after request, "gulf" for golf, "calls/falls/toes on board" for souls, "onboard", "speed to five zero" (two five zero), "turn to zero degrees" (two zero), "decimal liner", "engine fare" and "low view" as natures, a short airline word missing a letter ("SA Lines").
+- Controller: "approved" heard as "upper", "approach", "apollo", "up rules" after start-up or pushback; "line up and wind/win"; "hold short of taxi by/via" (taxiway); "pushback and start approved"; "stand by"; "stay again".
+
+### Fixed
+- "27L" from whisper is runway two seven left, not two seven lima.
+- A level or altitude must end in zero: "level three two one" is asked again, not FL321; "passing" or "level" with no level is no check-in.
+- Controller phrases joined from two words ("and wait") matched as one token.
 
 ## [0.25.0] - 2026-11-29
 
