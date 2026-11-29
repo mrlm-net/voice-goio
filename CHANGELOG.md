@@ -7,6 +7,8 @@ compatibility surface.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-11-29
+
 ### Added
 - `testdata/stt/live-cz-base.jsonl` and `TestLiveCorpus`: what whisper heard from a real Czech speaker on a headset, replayed through the parser with a floor that only goes up.
 - `voicecheck recog -reuse`: keep the WAVs already rendered, to compare models or engines on the same audio (piper renders differently each time).
