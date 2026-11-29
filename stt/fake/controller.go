@@ -7,11 +7,12 @@ import (
 )
 
 // NewControllerParser returns a parser for the controller's side of the
-// radio (TWR and GND): the hand written equivalent of grammar/controller.grxml,
-// as NewParser is of atc.grxml. Its intents are the traffic engine's
-// clearance verbs: startup, pushback, pushstart, taxi, upto, hold, cross,
-// handoff, lineup, lineupbehind, takeoff, abort, land, goaround, vacate; and
-// say_again, standby.
+// radio (TWR, GND, APP and ACC): the hand written equivalent of
+// grammar/controller.grxml, as NewParser is of atc.grxml. Its intents are the
+// traffic engine's clearance verbs: startup, pushback, pushstart, taxi, upto,
+// hold, cross, handoff, lineup, lineupbehind, takeoff, abort, land, goaround,
+// vacate; descend, climb, heading, direct, speed, approach, squawk, ident,
+// report (radar.go); and say_again, standby.
 func NewControllerParser() *Parser {
 	return &Parser{roster: map[string]string{}, controller: true}
 }
@@ -65,7 +66,7 @@ func controllerTokens(toks []string) []string {
 	joined := map[string]string{"take off": "takeoff", "push back": "pushback", "start up": "startup",
 		// Heard: "line up and wind", "hold short of taxi by charlie".
 		"and wind": "and wait", "and win": "and wait", "taxi by": "taxiway", "taxi via": "taxiway",
-		"stand by": "standby", "stay again": "say again"}
+		"stand by": "standby", "stay again": "say again", "r nav": "rnav"}
 	out := make([]string, 0, len(toks))
 	for i := 0; i < len(toks); i++ {
 		t := strings.ReplaceAll(toks[i], "-", "")
@@ -77,6 +78,12 @@ func controllerTokens(toks []string) []string {
 		}
 		if toks[i] == "and" && i+1 < len(toks) && (toks[i+1] == "wind" || toks[i+1] == "win") && !(len(out) > 0 && out[len(out)-1] == "up") {
 			out = append(out, t)
+			continue
+		}
+		// "I-L-S" as whisper may write it, spelt.
+		if i+2 < len(toks) && toks[i] == "i" && toks[i+1] == "l" && toks[i+2] == "s" {
+			out = append(out, "ils")
+			i += 2
 			continue
 		}
 		if toks[i] == "taxi" && i+1 < len(toks) && (toks[i+1] == "by" || toks[i+1] == "via") && !(len(out) > 0 && out[len(out)-1] == "of") {
@@ -148,13 +155,27 @@ func instruction(toks []string, tags map[string]string) (intent, value string) {
 		}
 		return "lineup", runwayAfter(toks)
 	}
-	if i, ok := any(toks, "contact", "monitor"); ok {
+	// "contact Praha Radar one two seven decimal one two five": the station
+	// is the first station word after contact, a name may come before it.
+	station := ""
+	i, handoff := any(toks, "contact", "monitor")
+	if handoff {
+		for k := i; k < len(toks) && k <= i+2 && station == ""; k++ {
+			station = stationWord[toks[k]]
+		}
 		if v, _ := frequency(toks, skipStation(toks, i)); v != "" {
-			if i < len(toks) && stationWord[toks[i]] != "" {
-				tags["station"] = stationWord[toks[i]]
+			if station != "" {
+				tags["station"] = station
 			}
 			return "handoff", v
 		}
+	}
+	// Approach and en route: levels, headings, speeds, the approach
+	// clearance (radar.go).
+	if intent, value, unclear := radar(toks, tags); unclear {
+		return "", ""
+	} else if intent != "" {
+		return intent, value
 	}
 	if i, ok := phrase(toks, "cross", "runway"); ok {
 		if v := runway(toks, i); v != "" {
@@ -223,6 +244,12 @@ func instruction(toks []string, tags map[string]string) (intent, value string) {
 	}
 	if has(toks, "hold position") {
 		return "hold", ""
+	}
+	// "contact approach" with no frequency: the station is enough to hand
+	// off to, and is the last thing a transmission is read for.
+	if handoff && station != "" {
+		tags["station"] = station
+		return "handoff", ""
 	}
 	return "", ""
 }

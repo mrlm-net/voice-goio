@@ -46,7 +46,7 @@ A hand-written SRGS file works too (`Options.GrammarPath`): its public root rule
 
 ## The controller side
 
-For a game where the player is the controller, `grammar.Controller` recognises TWR and GND instructions. Its intents are the traffic engine's clearance verbs, so they map to actions without a table:
+For a game where the player is the controller, `grammar.Controller` recognises TWR, GND, approach and en-route instructions. Its intents are the traffic engine's clearance verbs, so they map to actions without a table:
 
 | Intent | Said | `value` | Further tags |
 |---|---|---|---|
@@ -57,12 +57,22 @@ For a game where the player is the controller, `grammar.Controller` recognises T
 | `upto` | "taxi via B, up to A1" / "hold short of C" | taxiway | `via` |
 | `hold` | "hold short of runway 12" / "of C" / "hold position" | runway or taxiway | |
 | `cross` | "cross runway 12" | runway | |
-| `handoff` | "contact tower 118.1" | frequency | `station` |
+| `handoff` | "contact tower 118.1" / "contact Praha Radar 127.125" / "contact approach" | frequency, if said | `station` |
 | `lineup`, `lineupbehind` | "(behind the landing A320,) line up and wait runway 24" | runway | |
 | `takeoff`, `land` | "runway 24 cleared for take-off, wind 240 degrees 8 knots" | runway | `wind` (`240/8`, `calm`) |
 | `abort` | "stop immediately" / "cancel take-off clearance" | | |
 | `goaround` | "go around" | | |
 | `vacate` | "vacate left via L" | taxiway | `side` |
+| `descend`, `climb` | "(when ready) descend (and maintain) flight level 80" / "climb 5000 feet" | level (`FL80`, `5000`; ends in zero) | `expedite`, `when_ready`, `qnh` |
+| `heading` | "turn left heading 270" / "fly heading 090" / "continue present heading" | heading (001–360) | `turn` (`left`, `right`), `present` |
+| `direct` | "proceed direct KENAG" (spelt, or one word as whisper writes it) | fix | |
+| `speed` | "reduce speed 220 knots" / "maintain 160 knots" / "no speed restriction" | speed (three digits, ends in zero) | `adjust` (`reduce`, `increase`, `maintain`), `restriction` (`none`) |
+| `approach` | "cleared (for the) ILS approach runway 27L" | runway | `approach_type` (`ils`, `rnav`, `rnp`, `visual`, `vor`, `localizer`, `ndb`, `gls`) |
+| `squawk` | "squawk 4321" | code (four octal digits) | |
+| `ident` | "squawk ident" | | |
+| `report` | "report established" | `established` | |
+
+A controller chains radar instructions: "turn left heading 220, descend 3000 feet, cleared ILS runway 24, report established" is `approach` 24, with the others as the tags `heading`, `level`, `speed`, `direct`, `squawk`, `report` and `ident` (and their own tags, such as `turn`). The intent is the first of approach, descend or climb, heading, direct, speed, squawk, ident, report. One of them said with a value that cannot be (a level not ending in zero, a squawk with an eight, a heading of 450) makes the whole transmission `say_again`: nothing is acted on half heard.
 
 `say_again` and `standby` are recognised too. The callsign leads (or ends) the transmission and comes from the same dynamic rule.
 
