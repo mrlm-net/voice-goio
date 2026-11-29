@@ -397,14 +397,14 @@ func recogLive(rec voicegoio.STT, lines []fake.ScriptLine, minPct float64, enter
 		}
 		fmt.Printf("\nSay: \x1b[1m%s\x1b[0m\n", say)
 		if enter {
-			fmt.Print("  Enter, speak, Enter ")
+			fmt.Println("  Enter, speak, Enter")
 			in.ReadString('\n')
 		}
 		if err := rec.Start(); err != nil {
 			return err
 		}
 		if enter {
-			fmt.Print("  listening... ")
+			fmt.Println("  listening... (Enter to stop)")
 			in.ReadString('\n')
 		} else {
 			time.Sleep(6 * time.Second) // the operator speaks

@@ -71,7 +71,7 @@ func TestControllerClearSlip(t *testing.T) {
 // and where they must not apply.
 func TestAccentDeviations(t *testing.T) {
 	p := NewParser()
-	p.SetCallsigns([]voicegoio.Callsign{{ICAO: "DLH4EK"}, {ICAO: "CSA1234"}, {ICAO: "OK-ABC"}, {ICAO: "RYR89AB"}})
+	p.SetCallsigns([]voicegoio.Callsign{{ICAO: "DLH4EK"}, {ICAO: "CSA1234"}, {ICAO: "OK-ABC"}, {ICAO: "RYR89AB"}, {ICAO: "BAW123"}})
 	for _, c := range []struct {
 		say, intent, callsign, value string
 	}{
@@ -83,9 +83,22 @@ func TestAccentDeviations(t *testing.T) {
 		{"Ryanair eight liner alpha bravo ready for departure", "report_ready", "RYR89AB", ""},
 		{"USA Lines one two three four runway vacate", "report_vacated", "CSA1234", ""},
 		{"this sent three thousand feet CSM lines one two three four", "readback_altitude", "CSA1234", "3000"},
+		{"Speedbird one two three reguas descent", "request_descent", "BAW123", ""},
+		{"ESN lines one two three four red was direct kilo echo november alpha golf", "request_direct", "CSA1234", "KENAG"},
+		{"Speedbird one two three establish on the localizer", "report_established", "BAW123", ""},
+		{"This send three thousand feet heading two seven zero CSN Lines one two three four", "readback_altitude", "CSA1234", "3000"},
+		{"Speedbird one two three source on board one four seven", "report_souls", "BAW123", "147"},
+		{"Speedbird one two three request deviation to zero degrees left due to the weather", "request_deviation", "BAW123", "20L"},
+		{"Taxi two stand for two via bravo alpha oscar kilo alpha bravo charlie", "readback_taxi", "OK-ABC", "B A"},
+		{"CSA Lines one two three four cleared to Prague to walk seven three two one", "readback_clearance", "CSA1234", "7321"},
+		{"In bird one two three reckless descent", "request_descent", "BAW123", ""},
+		// A turn of zero degrees was misheard: asked again.
+		{"Speedbird one two three request deviation zero degrees left", "say_again", "BAW123", ""},
 		// Not before what they stand for: left as said.
 		{"Lufthansa four echo kilo adding fuel", "say_again", "DLH4EK", ""},
 		{"Oscar kilo alpha bravo charlie regular", "say_again", "OK-ABC", ""},
+		{"Oscar kilo alpha bravo charlie we walk to the stand", "say_again", "OK-ABC", ""},
+		{"Speedbird one two three runway two seven left", "readback_runway", "BAW123", "27L"},
 		// A level that cannot be is asked again, never taken for a check-in.
 		{"Ryanair eight niner alpha bravo descending flight level one two one zero zero", "say_again", "RYR89AB", ""},
 		// A short airline word near another: only with its name right.
