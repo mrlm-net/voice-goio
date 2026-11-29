@@ -76,6 +76,7 @@ Remove it, or drop the `replace`, before a release build.
 | `v0.22.1` | Piper resolves models through the voice pool: foreign voices read English with their accent override; pl/es accent models found. |
 | `v0.23.0` | Accent deviations from a live Czech-speaker run (37 → 47 of 54), live replay corpus; an impossible flight level is say_again; `voicecheck recog -reuse`. |
 | `v0.24.0` | Recognition accepts what a human controller understands (live 90.7% base.en, 98.1% small.en); pilot taxi route B A not BA; zero-degree deviation is say_again. |
+| `v0.25.0` | `grammar.Heard`: accent tolerance and pilot corrections shared by the ATC parser and `grammar.Find` (app commands). |
 
 The full notes are in the [changelog](/docs/changelog).
 
