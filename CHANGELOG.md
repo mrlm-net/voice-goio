@@ -7,6 +7,8 @@ compatibility surface.
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-11-29
+
 ### Added
 - Expected readbacks: `whisper.Recognizer.Expect` and `fake.Parser.Expect` take the readbacks the controller waits for; a garbled callsign or keyword with the expected value is that readback (`expected=true`, 0.85), a clear other value is a readback error (`readback=mismatch`, `expected_value`).
 - `voicecheck recog -mic -keep <dir>`: save each live recording, to replay a real voice through another model with `-reuse -wav <dir>`.
