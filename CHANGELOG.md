@@ -7,6 +7,8 @@ compatibility surface.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-11-29
+
 ### Added
 - Controller grammar: approach and en-route instructions. `descend` and `climb` (a level: "flight level eight zero" FL80, "five thousand" 5000; tags `expedite`, `when_ready`), `heading` ("turn left heading two seven zero", tag `turn`; "continue present heading", tag `present`), `direct` (a fix spelt, or one word as whisper writes it), `speed` ("reduce speed two two zero knots", tag `adjust`; "no speed restriction", tag `restriction=none`), `approach` ("cleared (for the) ILS / RNAV / visual approach runway two seven left", tag `approach_type`), `squawk`, `ident`, `report` ("report established"). The values are the pilot grammar's: a level ends in zero, "27L" is two seven left, the accent deviations apply ("this send", "adding", "walk").
 - Chained radar instructions: the first in priority is the intent, the others come back as the tags `level`, `heading`, `speed`, `direct`, `squawk`, `report`, `ident`.

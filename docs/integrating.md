@@ -78,6 +78,7 @@ Remove it, or drop the `replace`, before a release build.
 | `v0.24.0` | Recognition accepts what a human controller understands (live 90.7% base.en, 98.1% small.en); pilot taxi route B A not BA; zero-degree deviation is say_again. |
 | `v0.26.0` | Expected readbacks (`Recognizer.Expect`), callsigns first in whisper's prompt, more accent deviations, controller near misses. |
 | `v0.25.0` | `grammar.Heard`: accent tolerance and pilot corrections shared by the ATC parser and `grammar.Find` (app commands). |
+| `v0.27.0` | Controller grammar: approach and en-route instructions (descend, climb, heading, direct, speed, approach, squawk, ident, report), chained radar instructions as tags, handoff to a named station; an impossible radar value is say_again. |
 
 The full notes are in the [changelog](/docs/changelog).
 
