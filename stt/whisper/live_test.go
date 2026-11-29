@@ -17,7 +17,8 @@ import (
 // shows here. Raise it with every deviation accepted; never lower it to
 // make a change pass.
 var liveFloor = map[string]int{
-	"live-cz-base.jsonl": 47,
+	"live-cz-base.jsonl":  49,
+	"live-cz-small.jsonl": 53,
 }
 
 // TestLiveCorpus replays what whisper heard from a real speaker

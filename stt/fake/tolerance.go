@@ -20,6 +20,7 @@ var alike = map[string]string{
 	"nier":        "niner",
 	// A w said as v (Czech, German, Polish…).
 	"vilco": "wilco", "vilko": "wilco",
+	"establish": "established",
 }
 
 // heardAs are words that stand for a phraseology word only before what
@@ -39,13 +40,39 @@ var heardAs = []struct {
 	{[]string{"regular"}, "request", requested},
 	{[]string{"rex"}, "request", requested},
 	{[]string{"red", "west"}, "request", requested},
+	{[]string{"red", "was"}, "request", requested},
 	{[]string{"wreck", "west"}, "request", requested},
 	// "descend" or "descent" heard apart, before the level.
 	{[]string{"this", "sent"}, "descend", leveled},
+	{[]string{"this", "send"}, "descend", leveled},
+	{[]string{"this", "end"}, "descent", leveled},
 	{[]string{"dissent"}, "descent", leveled},
 	{[]string{"resent"}, "descent", leveled},
 	// "niner" with an l, among the digits of a callsign or a value.
 	{[]string{"liner"}, "niner", isDigitOrLetter},
+	// "souls on board" heard as "source on board".
+	{[]string{"source"}, "souls", func(w string) bool { return w == "on" }},
+	// "squawk" heard as "to walk", before the code.
+	{[]string{"to", "walk"}, "squawk", isDigitWord},
+}
+
+// heardBetween are words that stand for a phraseology word only between
+// what comes before and after it.
+var heardBetween = []struct {
+	words      []string
+	want       string
+	prev, next func(string) bool
+}{
+	// "decimal" heard as "the table", inside a frequency.
+	{[]string{"the", "table"}, "decimal", isDigitWord, isDigitWord},
+	// "two" heard as "to" in "deviation two zero degrees".
+	{[]string{"to"}, "two", func(w string) bool { return w == "deviation" }, isDigitWord},
+}
+
+// nearRequest: "request" as an accent says it ("reguas", "rekvest"), a word
+// of r and at most three letters off, before what is requested.
+func nearRequest(w string) bool {
+	return len(w) >= 4 && w[0] == 'r' && w != "right" && w != "runway" && editDistance(w, "request") <= 3
 }
 
 func isDigitWord(w string) bool { _, ok := digitWord[w]; return ok }
@@ -119,6 +146,17 @@ func tolerate(toks []string) []string {
 			i += n - 1
 			continue
 		}
+		if len(out) > 0 {
+			if w, n := heardIn(out[len(out)-1], toks[i:]); n > 0 {
+				out = append(out, w)
+				i += n - 1
+				continue
+			}
+		}
+		if i+1 < len(toks) && toks[i] != "request" && nearRequest(toks[i]) && requested(toks[i+1]) {
+			out = append(out, "request")
+			continue
+		}
 		if w, ok := alike[toks[i]]; ok {
 			out = append(out, w)
 			continue
@@ -134,6 +172,18 @@ func heardBefore(toks []string) (string, int) {
 	for _, h := range heardAs {
 		n := len(h.words)
 		if len(toks) <= n || !equal(toks[:n], h.words) || !h.next(toks[n]) {
+			continue
+		}
+		return h.want, n
+	}
+	return "", 0
+}
+
+// heardIn matches a heardBetween entry at the start of toks, after prev.
+func heardIn(prev string, toks []string) (string, int) {
+	for _, h := range heardBetween {
+		n := len(h.words)
+		if len(toks) <= n || !equal(toks[:n], h.words) || !h.prev(prev) || !h.next(toks[n]) {
 			continue
 		}
 		return h.want, n
@@ -163,7 +213,8 @@ func (p *Parser) matchCallsignLoose(toks []string) (string, []string) {
 			continue
 		}
 		// A short airline word ("csa") only with the name after it said
-		// right ("lines"): "usa lines", "csm lines" for CSA Lines.
+		// right ("lines"), one or two letters off: "usa lines", "esn lines"
+		// for CSA Lines.
 		short := len(words[0]) < 4
 		if short && (len(words) < 3 || digitOrLetter(words[1])) {
 			continue
@@ -177,8 +228,13 @@ func (p *Parser) matchCallsignLoose(toks []string) (string, []string) {
 				}
 				airline := strings.Join(toks[start:start+split], "")
 				near := nearWord(airline, words[0])
+				// The end of a compound airline word heard right after a garbled
+				// start: "in bird" for Speedbird.
+				if !short && split == 2 && len(toks[start+1]) >= 4 && strings.HasSuffix(words[0], toks[start+1]) {
+					near = true
+				}
 				if short {
-					near = split == 1 && len(airline) == len(words[0]) && editDistance(airline, words[0]) <= 1
+					near = split == 1 && len(airline) == len(words[0]) && editDistance(airline, words[0]) <= 2
 				}
 				if !near || !equal(toks[start+split:end], words[1:]) {
 					continue

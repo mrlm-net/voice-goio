@@ -103,6 +103,10 @@ func (p *Parser) Parse(text string) voicegoio.Recognition {
 	if intent != "mayday" && intent != "pan_pan" && unclearLevel(toks) {
 		intent = ""
 	}
+	// A turn of zero degrees is no turn: the number was misheard.
+	if intent == "request_deviation" && strings.Trim(strings.TrimRight(value, "LR"), "0") == "" && strings.ContainsAny(value, "0") {
+		intent = ""
+	}
 	if intent == "" {
 		rec.Tags[voicegoio.TagIntent] = voicegoio.IntentSayAgain
 		if callsign == "" {
@@ -743,7 +747,9 @@ func route(toks []string, i int) string {
 			i++
 			continue
 		}
-		v, j := letters(toks, i)
+		// One taxiway at a time, as the controller parser reads them:
+		// "bravo alpha" is B A, never a taxiway BA.
+		v, j := taxiway(toks, i)
 		if v == "" {
 			break
 		}

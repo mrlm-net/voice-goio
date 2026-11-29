@@ -7,6 +7,17 @@ compatibility surface.
 
 ## [Unreleased]
 
+### Added
+- `testdata/stt/live-cz-small.jsonl`: the same speaker on whisper small.en, replayed by `TestLiveCorpus`.
+
+### Changed
+- `stt/fake`: what a human controller understands is accepted, however whisper spells it (target 90–95% on live speech): "request" heard as any word of r within three letters of it ("reguas") or "red was", before what is requested; "this send", "this end" for descend/descent before a level; "establish"; "source on board"; "to walk" for squawk before the code; "the table" for decimal between digits; "to" for two after deviation; a short airline word two letters off with its name right ("ESN Lines"); the end of a compound airline word after a garbled start ("in bird" for Speedbird). Live: base.en 47 → 49 of 54 (90.7%), small.en 45 → 53 of 54 (98.1%).
+
+### Fixed
+- `stt/fake`: a pilot's taxi route reads one taxiway at a time, as the controller parser does: "via bravo alpha" is B A, not a taxiway BA.
+- `stt/fake`: a deviation of zero degrees (a misheard number) is say_again.
+- `voicecheck recog -mic`: the prompts end their line, so the output can be piped (`| Tee-Object`).
+
 ## [0.23.0] - 2026-11-29
 
 ### Added
