@@ -7,6 +7,8 @@ compatibility surface.
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-29
+
 ### Added
 - `testdata/stt/live-cz-small.jsonl`: the same speaker on whisper small.en, replayed by `TestLiveCorpus`.
 
