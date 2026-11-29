@@ -7,6 +7,8 @@ compatibility surface.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-11-29
+
 ### Added
 - `grammar.Heard`: the words of a transmission as a human hears them — the accent and near-miss rules of the ATC parser, shared — and a pilot's own correction ("heading two seven zero, correction, two eight zero" keeps two eight zero; a number corrects the number before it, words correct from where the same word was said).
 
