@@ -96,6 +96,34 @@ rec, err := whisper.New(whisper.Options{Bin: bin, Model: model}) // Controller: 
 
 Recording uses winmm's waveIn on Windows (`WaveInRecorder`; `MicRecorder(device)` keeps the microphone open between presses with 300 ms of pre-roll, because a device can take up to a second to deliver its first sample: call `Recognizer.Warm` when the radio is switched on; `InputDevices` lists the microphones), `arecord` on Linux and sox's `rec` on macOS (`brew install sox`); `Options.Recorder` replaces it. `RecognizeFile` tags a 16 kHz WAV directly. `voicecheck whisper` installs both, and `voicecheck recog -backend whisper -bin … -model …` renders the corpus with the TTS and runs it through whisper; with `-mic [-device <name>]` you say each phrase (Enter to start and to stop) and the time from release to result is printed.
 
+### Microphone calibration
+
+For a settings panel with a level meter, an input gain and "too loud" / "too quiet" feedback, the Windows recorder (`WaveInRecorder`, what `MicRecorder` returns) is a `whisper.Calibrator`; `Recognizer.Calibrator()` returns it, `false` for a recorder without one (the command-line recorders on macOS and Linux). Every level is dBFS (0 is full scale); silence, no audio and a closed microphone read `LevelFloor` (-120).
+
+```go
+mic := whisper.MicRecorder(device)
+rec, _ := whisper.New(whisper.Options{Bin: bin, Model: model, Recorder: mic})
+rec.Warm()                    // the meter is live from here, no recording needed
+cal, ok := rec.Calibrator()
+peak, rms := cal.Level()      // the last ~100 ms, before gain
+cal.SetGain(6)                // dB, clamped to -30..+30; 0 = untouched
+cal.SetAutoGain(true)         // or: each take's peak to -3 dBFS, at most +24 dB
+rec.Start(); rec.Stop()
+if t, ok := cal.LastTake(); ok && t.Clipped { /* "too loud" */ }
+rec.SetMinConfidence(0.7)     // stricter, at once
+```
+
+| API | Meaning |
+| --- | --- |
+| `Level() (peakDB, rmsDB float64)` | Peak and RMS of the last ~100 ms buffer, before gain; `LevelFloor` when the microphone is closed or has delivered nothing for 500 ms. Live while recording and, with `KeepOpen`, between presses after `Warm`. |
+| `WaveInRecorder.OnLevel func(peakDB, rmsDB float64)` | The same per ~100 ms buffer, called from the capture goroutine (return quickly); set before `Warm`/`Start`. |
+| `SetGain(db)`, `Gain()` | Gain applied to each take before the WAV for whisper is written, clamped to `MinGainDB`..`MaxGainDB` (-30..+30), NaN is 0. 0 (the default) writes the audio exactly as captured. A gain that would take the peak past `ClipDB` (-1 dBFS) goes through a soft limiter with its ceiling there: bent, never wrapped. |
+| `SetAutoGain(on)`, `AutoGain()` | Instead of the fixed gain, each take's peak is brought to `AutoGainTargetDB` (-3 dBFS): boosted by at most `AutoGainMaxDB` (+24 dB), attenuated down to -30. A silent take is left alone. Off by default. |
+| `LastTake() (Take, bool)` | The last take `Stop` wrote; `false` before the first. `PeakDB`/`RMSDB` as captured, `GainDB` applied, `OutPeakDB`/`OutRMSDB` as written, `Duration` (pre-roll included). `Clipped`: the captured peak or the peak after gain (before the limiter) reached `ClipDB`, or a sample hit full scale. `TooQuiet`: `OutRMSDB` below `QuietDB` (-50 dBFS, the whole take, pauses included). |
+| `Recognizer.SetMinConfidence(v)`, `MinConfidence()` | `Options.MinConfidence` after `New`: below it a result is `say_again` (`low_confidence`); higher is stricter, 0 is the default 0.5. Applies to every result tagged from then on, one in flight included. |
+
+All of these are safe for concurrent use, also during a recording.
+
 ## Deviations
 
 The parser accepts the small deviations real pilots make and the near misses a recogniser hears, realism first: sound-alike words ("iden" for ident, "stand by", "wilko", "request push", "nier" for niner, "runway vacate"), "an" for "and" between taxiway letters, "made a, made a" for mayday (twice at least), and a callsign whose airline word is near one on frequency ("lafansa four echo kilo") or heard as two words ("speed bird"), confidence 0.85. The controller parser takes "clear to land" and "clear for takeoff" as the clearances. An accent is heard the way a controller hears it: "adding two seven zero" (heading), "rekvest" heard as "reckless" or "red west" before what is requested, "vilco", "USA Lines" for CSA Lines; each only before what it stands for, so the same word elsewhere is left as said. A flight level that cannot be ("one two one zero zero") is asked again. These rules are `grammar.Heard`, shared by the ATC parser and `grammar.Find` (an app's own commands), with a pilot's correction: what follows "correction" replaces what it corrects ("heading two seven zero, correction, two eight zero" is heading two eight zero). The measure is what a human controller would understand, however whisper spells it ("reguas descent", "this send three thousand", "to walk seven three two one"); the target is 90–95% of live transmissions. `testdata/stt/live-*.jsonl` keeps what whisper heard from real speakers, replayed by `TestLiveCorpus`. Values are still never guessed: a level that cannot be, a turn of zero degrees, a callsign two aircraft could share are asked again. The flight number, a value and a choice between two aircraft are never guessed: what a controller would query stays `say_again`.

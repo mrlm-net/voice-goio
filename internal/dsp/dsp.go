@@ -300,3 +300,53 @@ func SoftLimit(buf []float32, ceilingDBFS float64) {
 		buf[i] = float32(math.Copysign(knee+span*math.Tanh((a-knee)/span), x))
 	}
 }
+
+// FloorDB is the level reported for silence or no signal: a finite floor,
+// so a meter has something to draw and arithmetic on it stays finite.
+const FloorDB = -120.0
+
+// ToDB converts a linear amplitude to dBFS, never below FloorDB.
+func ToDB(lin float64) float64 {
+	if lin <= 0 || math.IsNaN(lin) {
+		return FloorDB
+	}
+	return math.Max(FloorDB, 20*math.Log10(lin))
+}
+
+// Levels reports the peak and RMS of a buffer in dBFS (full scale 1.0),
+// FloorDB for an empty or silent buffer.
+func Levels(buf []float32) (peakDB, rmsDB float64) {
+	if len(buf) == 0 {
+		return FloorDB, FloorDB
+	}
+	var sum float64
+	for _, v := range buf {
+		sum += float64(v) * float64(v)
+	}
+	return ToDB(Peak(buf)), ToDB(math.Sqrt(sum / float64(len(buf))))
+}
+
+// LevelsInt16 is Levels for 16 bit PCM, full scale 32768.
+func LevelsInt16(pcm []int16) (peakDB, rmsDB float64) {
+	if len(pcm) == 0 {
+		return FloorDB, FloorDB
+	}
+	var peak, sum float64
+	for _, s := range pcm {
+		v := float64(s)
+		peak = math.Max(peak, math.Abs(v))
+		sum += v * v
+	}
+	return ToDB(peak / 32768), ToDB(math.Sqrt(sum/float64(len(pcm))) / 32768)
+}
+
+// Gain scales buf by db decibels in place.
+func Gain(buf []float32, db float64) {
+	if db == 0 {
+		return
+	}
+	g := DBToLin(db)
+	for i := range buf {
+		buf[i] = float32(float64(buf[i]) * g)
+	}
+}

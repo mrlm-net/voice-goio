@@ -149,10 +149,42 @@ type WaveInRecorder struct {
 	// PreRoll is how much audio before Start a KeepOpen recording begins
 	// with; 0: 300 ms.
 	PreRoll time.Duration
+	// OnLevel, when set, is called with the peak and RMS (dBFS, before
+	// gain) of each ~100 ms buffer captured while the microphone is open,
+	// recording or not, from the capture goroutine: it must return quickly.
+	// Set it before Warm or Start.
+	OnLevel func(peakDB, rmsDB float64)
 
 	mu  sync.Mutex
 	cur *waveIn
+	cal calibration
 }
+
+var _ Calibrator = (*WaveInRecorder)(nil)
+
+// Level is the peak and RMS of the last ~100 ms captured, in dBFS before
+// gain; LevelFloor when the microphone is closed or delivers nothing. Live
+// while recording and, with KeepOpen, between recordings after Warm.
+func (w *WaveInRecorder) Level() (peakDB, rmsDB float64) { return w.cal.level(time.Now()) }
+
+// SetGain sets the gain applied to each take before its WAV is written, in
+// dB, clamped to MinGainDB..MaxGainDB. 0 (the default) writes the audio as
+// captured; a gain that would clip goes through a soft limiter.
+func (w *WaveInRecorder) SetGain(db float64) { w.cal.setGain(db) }
+
+// Gain is SetGain's value.
+func (w *WaveInRecorder) Gain() float64 { return w.cal.getGain() }
+
+// SetAutoGain on brings each take's peak to AutoGainTargetDB, boosting by
+// at most AutoGainMaxDB, instead of the fixed gain. Off by default.
+func (w *WaveInRecorder) SetAutoGain(on bool) { w.cal.setAuto(on) }
+
+// AutoGain is SetAutoGain's value.
+func (w *WaveInRecorder) AutoGain() bool { return w.cal.getAuto() }
+
+// LastTake reports the last take Stop wrote: its levels before and after
+// gain and whether it clipped or was too quiet. False before the first.
+func (w *WaveInRecorder) LastTake() (Take, bool) { return w.cal.lastTake() }
 
 // waveIn is one open capture: the buffers are fields so they stay
 // reachable while winmm holds pointers into them.
@@ -163,6 +195,8 @@ type waveIn struct {
 	next     int
 	stop     chan struct{}
 	done     chan struct{}
+	cal      *calibration
+	onLevel  func(peakDB, rmsDB float64)
 
 	mu        sync.Mutex
 	pcm       []int16
@@ -186,7 +220,7 @@ func (w *WaveInRecorder) open() error {
 	if w.cur != nil {
 		return nil
 	}
-	s, err := openWaveIn(w.Device)
+	s, err := openWaveIn(w.Device, &w.cal, w.OnLevel)
 	if err != nil {
 		return err
 	}
@@ -220,7 +254,7 @@ func (w *WaveInRecorder) Start() error {
 	return nil
 }
 
-func openWaveIn(device string) (*waveIn, error) {
+func openWaveIn(device string, cal *calibration, onLevel func(peakDB, rmsDB float64)) (*waveIn, error) {
 	idx, err := inputIndex(device)
 	if err != nil {
 		return nil, err
@@ -231,7 +265,7 @@ func openWaveIn(device string) (*waveIn, error) {
 	}
 	f := waveFormatEx{wFormatTag: waveFormatPCM, nChannels: 1, nSamplesPerSec: recordRate,
 		nAvgBytesPerSec: recordRate * 2, nBlockAlign: 2, wBitsPerSample: 16}
-	s := &waveIn{event: ev, stop: make(chan struct{}), done: make(chan struct{})}
+	s := &waveIn{event: ev, stop: make(chan struct{}), done: make(chan struct{}), cal: cal, onLevel: onLevel}
 	r, _, _ := procWaveInOpen.Call(uintptr(unsafe.Pointer(&s.h)), idx, uintptr(unsafe.Pointer(&f)), ev, 0, callbackEvent)
 	if err := waveInError("waveInOpen", r); err != nil {
 		procCloseHandle.Call(ev)
@@ -271,6 +305,7 @@ func (s *waveIn) run() {
 			procWaveInReset.Call(s.h) // every buffer returned, marked done
 			s.collect(false)
 			s.close()
+			s.cal.closed()
 			return
 		default:
 		}
@@ -281,18 +316,34 @@ func (s *waveIn) run() {
 
 // collect appends the buffers done, in the order they were queued, and with
 // requeue hands each back to the device. Not recording, only keep samples
-// are held.
+// are held. Each buffer is measured for the level meter; OnLevel is called
+// once the lock is released.
 func (s *waveIn) collect(requeue bool) {
+	var levels [recordBufs][2]float64
+	n := 0
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer func() {
+		s.mu.Unlock()
+		if s.onLevel != nil {
+			for _, l := range levels[:n] {
+				s.onLevel(l[0], l[1])
+			}
+		}
+	}()
+	now := time.Now()
 	for range recordBufs {
 		h := &s.hdrs[s.next]
 		if atomic.LoadUint32(&h.dwFlags)&whdrDone == 0 {
 			break
 		}
 		b := s.bufs[s.next][:h.dwBytesRecorded]
+		from := len(s.pcm)
 		for i := 0; i+1 < len(b); i += 2 {
 			s.pcm = append(s.pcm, int16(uint16(b[i])|uint16(b[i+1])<<8))
+		}
+		if len(s.pcm) > from {
+			levels[n][0], levels[n][1] = s.cal.measure(s.pcm[from:], now)
+			n++
 		}
 		if requeue {
 			atomic.StoreUint32(&h.dwFlags, atomic.LoadUint32(&h.dwFlags)&^whdrDone)
@@ -351,6 +402,7 @@ func (w *WaveInRecorder) Stop() (string, error) {
 	if len(pcm) == 0 {
 		return "", errors.New("whisper: the microphone recorded nothing")
 	}
+	pcm = w.cal.process(pcm, recordRate)
 	f, err := os.CreateTemp("", "voicegoio-ptt-*.wav")
 	if err != nil {
 		return "", err

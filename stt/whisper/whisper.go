@@ -22,12 +22,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	voicegoio "github.com/mrlm-net/voice-goio"
@@ -72,6 +74,7 @@ type Recognizer struct {
 	recording bool
 	closed    bool
 	results   chan voicegoio.Recognition
+	minConf   atomic.Uint32 // math.Float32bits of the confidence floor
 	wg        sync.WaitGroup
 }
 
@@ -108,7 +111,26 @@ func New(opt Options) (*Recognizer, error) {
 	if opt.Controller {
 		p = fake.NewControllerParser()
 	}
-	return &Recognizer{opt: opt, parser: p, results: make(chan voicegoio.Recognition, 4)}, nil
+	r := &Recognizer{opt: opt, parser: p, results: make(chan voicegoio.Recognition, 4)}
+	r.minConf.Store(math.Float32bits(opt.MinConfidence))
+	return r, nil
+}
+
+// SetMinConfidence changes Options.MinConfidence, the confidence below
+// which a result is reported as say_again (reason low_confidence): higher
+// is stricter. 0 is the default, 0.5. It applies to every result tagged
+// from now on, a transcription already under way included; safe for
+// concurrent use.
+func (r *Recognizer) SetMinConfidence(v float32) {
+	if v == 0 {
+		v = 0.5
+	}
+	r.minConf.Store(math.Float32bits(v))
+}
+
+// MinConfidence is the confidence floor in use.
+func (r *Recognizer) MinConfidence() float32 {
+	return math.Float32frombits(r.minConf.Load())
 }
 
 // SetCallsigns sets the aircraft on frequency: the parser's roster and
@@ -229,7 +251,7 @@ func (r *Recognizer) RecognizeFile(wav string) voicegoio.Recognition {
 	rec := r.parser.Parse(Spoken(Written(text, r.callsigns)))
 	r.mu.Unlock()
 	rec.Text = text
-	if rec.Confidence < r.opt.MinConfidence && rec.Tags[voicegoio.TagIntent] != voicegoio.IntentSayAgain {
+	if rec.Confidence < r.MinConfidence() && rec.Tags[voicegoio.TagIntent] != voicegoio.IntentSayAgain {
 		return sayAgain(text, voicegoio.ReasonLowConfidence)
 	}
 	return rec
