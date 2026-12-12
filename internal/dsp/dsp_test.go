@@ -134,3 +134,52 @@ func TestToInt16Clamps(t *testing.T) {
 		t.Errorf("clamping failed: %v", out)
 	}
 }
+
+func TestLevelsSine(t *testing.T) {
+	// A full period sine at amplitude a: peak 20log10(a), RMS 3.01 dB lower.
+	for _, a := range []float64{1, 0.5, 0.1, 0.001} {
+		p, r := Levels(sine(1000, a, 0.5))
+		wp := 20 * math.Log10(a)
+		if math.Abs(p-wp) > 0.05 || math.Abs(r-(wp-3.0103)) > 0.05 {
+			t.Errorf("amp %g: peak %.2f rms %.2f, want %.2f %.2f", a, p, r, wp, wp-3.01)
+		}
+	}
+	pcm := make([]int16, 16000)
+	for i := range pcm {
+		pcm[i] = int16(16384 * math.Sin(2*math.Pi*500*float64(i)/16000))
+	}
+	p, r := LevelsInt16(pcm)
+	if math.Abs(p+6.02) > 0.05 || math.Abs(r+9.03) > 0.05 {
+		t.Errorf("int16 half scale: peak %.2f rms %.2f, want -6.02 -9.03", p, r)
+	}
+}
+
+func TestLevelsFloor(t *testing.T) {
+	for _, b := range [][]float32{nil, make([]float32, 100)} {
+		if p, r := Levels(b); p != FloorDB || r != FloorDB {
+			t.Errorf("silence: %v %v, want %v", p, r, FloorDB)
+		}
+	}
+	if p, r := LevelsInt16(make([]int16, 10)); p != FloorDB || r != FloorDB {
+		t.Errorf("int16 silence: %v %v", p, r)
+	}
+	if ToDB(1e-9) != FloorDB || ToDB(math.NaN()) != FloorDB {
+		t.Error("ToDB below the floor")
+	}
+}
+
+func TestGain(t *testing.T) {
+	b := sine(1000, 0.1, 0.1)
+	Gain(b, 6)
+	if p := peakDB(b); math.Abs(p-(-20+6)) > 0.05 {
+		t.Errorf("+6 dB: peak %.2f, want -14", p)
+	}
+	c := sine(1000, 0.1, 0.1)
+	d := append([]float32(nil), c...)
+	Gain(d, 0)
+	for i := range c {
+		if c[i] != d[i] {
+			t.Fatal("0 dB changed the signal")
+		}
+	}
+}

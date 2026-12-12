@@ -7,6 +7,15 @@ compatibility surface.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-12
+
+### Added
+- Microphone calibration in `stt/whisper`: `WaveInRecorder` is a `Calibrator` (`Recognizer.Calibrator()`). `Level()` gives the peak and RMS in dBFS of the last ~100 ms, live while recording and while the microphone is kept open after `Warm`; `OnLevel` reports each buffer; `LevelFloor` (-120) for silence or a closed microphone.
+- Input gain: `SetGain`/`Gain` (dB, -30..+30, soft limited at -1 dBFS, never wrapped) and `SetAutoGain`/`AutoGain` (each take's peak to -3 dBFS, at most +24 dB), applied before the WAV for whisper is written. Zero values leave the audio untouched.
+- Take report: `LastTake()` returns a `Take` with levels before and after gain and the flags `Clipped` (peak at or above -1 dBFS, or a full-scale sample) and `TooQuiet` (RMS below -50 dBFS).
+- `Recognizer.SetMinConfidence` and `MinConfidence`: strictness changed after `New`, safe with a transcription under way.
+- `internal/dsp`: `FloorDB`, `ToDB`, `Levels`, `LevelsInt16`, `Gain`.
+
 ## [0.27.0] - 2026-11-29
 
 ### Added
