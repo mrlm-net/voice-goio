@@ -21,6 +21,7 @@ section: reference
 | `audio/` | Per-frequency queues and playback events; `winmm` on Windows, `afplay` on macOS, WAV files elsewhere, a silent sink for rendering. |
 | `audio/radio/` | The radio chain: band pass, presence, soft clip, noise, squelch, dropouts, level, resample. |
 | `data/`, `grammar/` | Embedded telephony table and the SRGS grammar, and `grammar.Commands` for an application's own phrases (leaf packages, because `go:embed` cannot reach out of its own directory). |
+| `grammar/crew` | Crew commands shared by applications: handover, go-around, autopilot, heading, altitude; `Parse(text)` to an intent with typed values for every recogniser, `SRGS` for SAPI, tables per language. |
 | `internal/dsp` | Signal processing primitives the radio chain is built from: biquads, resampling, level helpers. |
 | `internal/wav` | Read and write 16-bit PCM WAV. |
 | `internal/userdir` | The per-user data folder, so `voices` and `tts/piper` agree on where models live. |

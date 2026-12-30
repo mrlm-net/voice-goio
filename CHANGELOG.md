@@ -7,6 +7,15 @@ compatibility surface.
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-30
+
+### Added
+- `grammar/crew`: one crew command set for the copilot and the light-aircraft remote. `crew.Parse(text)` is the shared, deterministic text → `Result` for every source (whisper, a tablet recognised on the PC, SAPI, typed): `Intent` plus `Heading` (1–360), `Turn` (left/right), `AltitudeFt`, `FL`, `Vertical` (climb/descend); `Result.Tags()`.
+- Intents: `my_controls`, `your_controls`, `go_around`, `autopilot_on`, `autopilot_off`, `heading`, `altitude`, `level_off`, `take_us_home`, `follow_route`, `next_waypoint`, with airliner MCC phrases and light-aircraft wording ("fly it for me", "take us home", "follow the route", "next waypoint").
+- Numbers digit by digit ("two seven zero", "niner", "270"), in thousands and hundreds ("three thousand five hundred", "one zero thousand", "thirty five hundred"), cardinals ("two seventy"), "5,000 ft", "FL120"; `grammar.Heard` accents and corrections apply. Realism first: a value word without its number or a value that cannot be is no command.
+- `crew.Commands()` (the fixed phrases for `grammar.Match`/`Find`/`Commands`) and `crew.SRGS()` (SAPI grammar with heading, altitude and flight level slots, not yet loaded in a live engine).
+- Tables per language: `crew.For(tag)`, `crew.Languages()`, `Lang`; English ships, a language is one table file.
+
 ## [0.28.0] - 2026-12-12
 
 ### Added

@@ -44,6 +44,38 @@ With a recogniser that transcribes free text (`stt/whisper`), use `grammar.Find(
 
 A hand-written SRGS file works too (`Options.GrammarPath`): its public root rule must be `transmission`, its tags set `out.intent`, and a `callsign` rule is what `SetCallsigns` rebuilds.
 
+## Crew commands
+
+`grammar/crew` is one command set for talking to the other crew member, shared by an airliner copilot and a light-aircraft remote so both hear the same words the same way. Every source ends as text (whisper on the PC microphone, a tablet's audio recognised on the PC, SAPI, a typed line), and `crew.Parse(text)` is the one deterministic function from that text to an intent with typed values. What an intent does is the application's; the package has no ATC, checklist or callout tables.
+
+```go
+r, ok := crew.Parse(rec.Text) // "Turn left, heading 270."
+// r.Intent == crew.IntentHeading, r.Heading == 270, r.Turn == crew.TurnLeft
+r, ok = crew.Parse("climb to flight level one two zero")
+// r.Intent == crew.IntentAltitude, r.FL == 120, r.AltitudeFt == 12000, r.Vertical == crew.VerticalClimb
+```
+
+| Intent | Phrases (English) |
+|---|---|
+| `my_controls` | my controls, I have (the) control(s), my aircraft/airplane, I'll take over, I take over, hand (it) back, give it back |
+| `your_controls` | your controls, you have (the) control(s), your aircraft/airplane, take over, you take over, hand over, fly it for me, you fly |
+| `go_around` | go around, going around |
+| `autopilot_on` / `autopilot_off` | autopilot on/off, auto pilot on/off, AP on/off, engage autopilot, autopilot engage, disconnect autopilot, autopilot disconnect |
+| `heading` | heading N, turn left/right heading N, left/right heading N, turn left/right N |
+| `altitude` | altitude N, climb (to / and maintain) N, descend N, maintain N, flight level N |
+| `level_off` | level off, level out (an altitude said with it is carried: "level off at five thousand") |
+| `take_us_home` | take us home, take me home, fly us home, bring us home |
+| `follow_route` | follow (the) route, fly the route, follow the flight plan, follow the magenta line |
+| `next_waypoint` | next waypoint |
+
+`Result` carries `Intent`, `Heading` (1–360), `Turn` (`left`, `right`), `AltitudeFt` (a multiple of 100, FL×100 for a flight level), `FL` and `Vertical` (`climb`, `descend`); a value not said is zero or empty. A fixed phrase wins over a value and keeps it ("go around, heading 270" is `go_around` with `Heading` 270); of a heading and an altitude, the first said is the intent and both are filled. `Result.Tags()` gives them as recognition tags.
+
+Numbers are read as said or as whisper writes them: digit by digit ("two seven zero", "niner", "tree", "270", "2 7 0"), in thousands and hundreds ("five thousand", "three thousand five hundred", "one zero thousand", "thirty five hundred"), as cardinals ("ninety", "two seventy", "two hundred seventy"), with separators and units ("5,000 feet", "5000ft", "FL120", "FL 350"). The fixed phrases match as `grammar.Find` does (anywhere in the text, a long word slightly misheard, `grammar.Heard`'s accents and corrections: "adding two seven zero" is heading 270, "heading two seven zero correction two eight zero" is 280). Realism first, a value is never guessed: a heading or an altitude needs its number right after its word ("heading" alone, "we climb nicely today" are no command), and a value that cannot be is not taken: a heading of 0, above 360 or of four digits, "turn left thirty degrees" (a relative turn), an altitude under 100 ft, above 60,000 ft or not a multiple of 100 ("climb one two zero"), a flight level of one digit or above 600.
+
+`crew.Commands()` is the fixed phrases as a plain `[]grammar.Command` for `grammar.Match`, `grammar.Find` and `grammar.Commands`. `crew.SRGS()` is a grammar for SAPI with the fixed phrases and the numeric slots in the phraseology's forms: a heading as three digits, an altitude in thousands and hundreds with optional feet, a flight level of two or three digits; it tags `intent`, `heading`, `turn`, `altitude`, `fl`, `vertical`. Cardinals ("ninety", "thirty five hundred") and numerals are `Parse`'s only. Pass the SAPI result's text to `Parse` as for every other source, so the values are checked one way. The grammar compiles in tests as XML; it has not been loaded in a live SAPI engine.
+
+Languages are tables: `crew.For("en-US")` is the English `Lang` (`Parse`, `Commands`, `SRGS`), `crew.Languages()` the tags shipped, and the package-level functions are English. To add one, copy `grammar/crew/en.go` as `<tag>.go`, translate its phrases, value words and number words (digits, ones, teens, tens, hundred, thousand), set its `xml:lang`, and list it in `langs` in `crew.go`; the matching and the SRGS are the same code for every language. Only English ships.
+
 ## The controller side
 
 For a game where the player is the controller, `grammar.Controller` recognises TWR, GND, approach and en-route instructions. Its intents are the traffic engine's clearance verbs, so they map to actions without a table:
