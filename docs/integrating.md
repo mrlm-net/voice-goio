@@ -80,6 +80,7 @@ Remove it, or drop the `replace`, before a release build.
 | `v0.25.0` | `grammar.Heard`: accent tolerance and pilot corrections shared by the ATC parser and `grammar.Find` (app commands). |
 | `v0.27.0` | Controller grammar: approach and en-route instructions (descend, climb, heading, direct, speed, approach, squawk, ident, report), chained radar instructions as tags, handoff to a named station; an impossible radar value is say_again. |
 | `v0.28.0` | `stt/whisper` microphone calibration: live level (`Level`, `OnLevel`), input gain with a soft limit, auto gain, last-take report (clipped, too quiet), `SetMinConfidence`. |
+| `v0.29.0` | `grammar/crew`: shared crew commands (handover, go-around, autopilot, heading, altitude, light-aircraft wording) with typed values from one `Parse(text)` for every source; SRGS with heading and altitude slots; tables per language, English shipped. |
 
 The full notes are in the [changelog](/docs/changelog).
 
