@@ -7,6 +7,11 @@ compatibility surface.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-31
+
+### Added
+- `grammar/crew`: `crew.SRGSWith(extra)` and `Lang.SRGSWith(extra)`, one SAPI grammar for the crew orders and an application's own `[]grammar.Command` together (`sapi.Options.Grammar` takes one): a single root `transmission` with the optional `callsign` rule, the crew orders and the extra phrases as alternatives tagged with their intents, the crew digit rule namespaced as `crew.MergedDigitRule` (`crew_digit`). An extra intent that is a crew intent, or a phrase that is a crew fixed phrase, is an error. Recognised text is read as before: `grammar.Match(extra, text)`, otherwise `crew.Parse`. `crew.SRGS()` is unchanged.
+
 ## [0.29.0] - 2026-12-30
 
 ### Added

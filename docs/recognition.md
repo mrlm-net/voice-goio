@@ -74,6 +74,21 @@ Numbers are read as said or as whisper writes them: digit by digit ("two seven z
 
 `crew.Commands()` is the fixed phrases as a plain `[]grammar.Command` for `grammar.Match`, `grammar.Find` and `grammar.Commands`. `crew.SRGS()` is a grammar for SAPI with the fixed phrases and the numeric slots in the phraseology's forms: a heading as three digits, an altitude in thousands and hundreds with optional feet, a flight level of two or three digits; it tags `intent`, `heading`, `turn`, `altitude`, `fl`, `vertical`. Cardinals ("ninety", "thirty five hundred") and numerals are `Parse`'s only. Pass the SAPI result's text to `Parse` as for every other source, so the values are checked one way. The grammar compiles in tests as XML; it has not been loaded in a live SAPI engine.
 
+SAPI takes one grammar, so an application that recognises its own commands beside the crew orders merges them: `crew.SRGSWith(cmds)` (or `Lang.SRGSWith`) is one document with one root `transmission`, the optional `callsign` rule before it as in each grammar alone, and the crew orders and `cmds`' phrases as alternatives, each tagged with its intent. The crew's digit rule is `crew.MergedDigitRule` (`crew_digit`), so the document's rules are `transmission`, `callsign` and that one; `crew.SRGS()` is unchanged. `cmds` follows `grammar.Commands`' rules, and an intent that is a crew intent or a phrase that is a crew fixed phrase is an error, so a result is never both. Read the recognised text as before:
+
+```go
+g, err := crew.SRGSWith(appCommands)
+rec, err := sapi.New(sapi.Options{Grammar: g})
+// ...
+if intent, ok := grammar.Match(appCommands, r.Text); ok {
+	// the application's own command
+} else if order, ok := crew.Parse(r.Text); ok {
+	// a crew order with its values
+}
+```
+
+Like `crew.SRGS()`, the merged grammar is checked in tests (XML, rule ids, every phrase accepted by an SRGS matcher), not yet in a live SAPI engine.
+
 Languages are tables: `crew.For("en-US")` is the English `Lang` (`Parse`, `Commands`, `SRGS`), `crew.Languages()` the tags shipped, and the package-level functions are English. To add one, copy `grammar/crew/en.go` as `<tag>.go`, translate its phrases, value words and number words (digits, ones, teens, tens, hundred, thousand), set its `xml:lang`, and list it in `langs` in `crew.go`; the matching and the SRGS are the same code for every language. Only English ships.
 
 ## The controller side
