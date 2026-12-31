@@ -21,7 +21,54 @@ import (
 // vertical); the root rule is "transmission" with the optional "callsign"
 // rule before it, as grammar.Commands. Feed the recognised text to Parse as
 // from any other recogniser, so the values are checked the same way.
-func (l *Lang) SRGS() (string, error) {
+func (l *Lang) SRGS() (string, error) { return l.srgs(nil, "digit") }
+
+// MergedDigitRule is the id of the crew's private digit rule in SRGSWith's
+// document, apart from any rule an application names.
+const MergedDigitRule = "crew_digit"
+
+// SRGSWith is one SAPI grammar (sapi.Options.Grammar takes one) for the
+// crew orders and an application's own commands together: the document
+// SRGS gives, with extra's phrases as further alternatives of the same root
+// rule "transmission", after the same optional "callsign" rule, each tagged
+// with its command's intent as grammar.Commands tags it. The crew's digit
+// rule is MergedDigitRule; the document's rules are "transmission",
+// "callsign" and that one.
+//
+// The recognised text is the words of a phrase: grammar.Match(extra, text)
+// is an application command, otherwise Parse is a crew order, as with each
+// grammar alone. extra follows grammar.Commands' rules (at least one
+// command, valid intents, phrases with words); an intent that is a crew
+// intent or a phrase that is a crew fixed phrase is an error, so a result
+// is never both.
+func (l *Lang) SRGSWith(extra []grammar.Command) (string, error) {
+	if _, err := grammar.Commands(extra); err != nil {
+		return "", err
+	}
+	crewIntents := map[string]bool{IntentHeading: true, IntentAltitude: true}
+	crewPhrases := map[string]bool{}
+	for _, c := range l.fixed {
+		crewIntents[c.Intent] = true
+		for _, p := range c.Phrases {
+			crewPhrases[strings.Join(grammar.Words(p), " ")] = true
+		}
+	}
+	for _, c := range extra {
+		if crewIntents[c.Intent] {
+			return "", fmt.Errorf("crew: %s: intent %q is a crew intent", l.tag, c.Intent)
+		}
+		for _, p := range c.Phrases {
+			if crewPhrases[strings.Join(grammar.Words(p), " ")] {
+				return "", fmt.Errorf("crew: %s: intent %q: phrase %q is a crew phrase", l.tag, c.Intent, p)
+			}
+		}
+	}
+	return l.srgs(extra, MergedDigitRule)
+}
+
+// srgs is the document with extra's phrases after the crew's and the digit
+// rule named digitID.
+func (l *Lang) srgs(extra []grammar.Command, digitID string) (string, error) {
 	var b strings.Builder
 	fmt.Fprintf(&b, `<?xml version="1.0" encoding="UTF-8"?>
 <grammar version="1.0" xml:lang="%s" mode="voice" root="transmission"
@@ -46,9 +93,9 @@ func (l *Lang) SRGS() (string, error) {
 	// A heading: [turn] [left|right] heading d d d, or turn left|right d d d.
 	digit := func(prop string, first bool) string {
 		if first {
-			return fmt.Sprintf(`<ruleref uri="#digit"/><tag>out.%s=rules.digit;</tag>`, prop)
+			return fmt.Sprintf(`<ruleref uri="#%s"/><tag>out.%s=rules.%s;</tag>`, digitID, prop, digitID)
 		}
-		return fmt.Sprintf(`<ruleref uri="#digit"/><tag>out.%s=out.%s+rules.digit;</tag>`, prop, prop)
+		return fmt.Sprintf(`<ruleref uri="#%s"/><tag>out.%s=out.%s+rules.%s;</tag>`, digitID, prop, prop, digitID)
 	}
 	heading3 := digit("heading", true) + digit("heading", false) + digit("heading", false)
 	sides := oneOf(l.left, `<tag>out.turn="left";</tag>`) + oneOf(l.right, `<tag>out.turn="right";</tag>`)
@@ -78,9 +125,9 @@ func (l *Lang) SRGS() (string, error) {
 	fl := fmt.Sprintf(`%s %s %s<item repeat="0-1">%s</item><tag>out.altitude=out.fl+"00";</tag>`,
 		phrases(l.flightLevel), digit("fl", true), digit("fl", false), digit("fl", false))
 	ft := fmt.Sprintf(`%s<item repeat="0-1">%s</item> %s<tag>out.altitude=out.altitude+"000";</tag>`+
-		`<item repeat="0-1"><ruleref uri="#digit"/> %s<tag>out.altitude=out.altitude.substring(0, out.altitude.length-3)+rules.digit+"00";</tag></item>`+
+		`<item repeat="0-1"><ruleref uri="#%s"/> %s<tag>out.altitude=out.altitude.substring(0, out.altitude.length-3)+rules.%s+"00";</tag></item>`+
 		`<item repeat="0-1">%s</item>`,
-		digit("altitude", true), digit("altitude", false), words(l.thousand), words(l.hundred), words(l.feet))
+		digit("altitude", true), digit("altitude", false), words(l.thousand), digitID, words(l.hundred), digitID, words(l.feet))
 	fmt.Fprintf(&b, `      <item>
         <one-of>%s</one-of>
         <item repeat="0-%d">%s</item>
@@ -89,12 +136,20 @@ func (l *Lang) SRGS() (string, error) {
       <item>%s<tag>out.intent="altitude";</tag></item>
 `, trig.String(), maxFill, fill, fl, ft, fl)
 
-	b.WriteString(`    </one-of>
+	for _, c := range extra {
+		for _, p := range c.Phrases {
+			b.WriteString("      <item>")
+			escape(&b, strings.Join(grammar.Words(p), " "))
+			fmt.Fprintf(&b, `<tag>out.intent="%s";</tag></item>`+"\n", c.Intent)
+		}
+	}
+
+	fmt.Fprintf(&b, `    </one-of>
   </rule>
 
-  <rule id="digit" scope="private">
+  <rule id="%s" scope="private">
     <one-of>
-`)
+`, digitID)
 	byDigit := map[int][]string{}
 	for w, d := range l.digits {
 		byDigit[d] = append(byDigit[d], w)

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<grammar version="1.0" xml:lang="en-US" mode="voice" root="transmission"
+         tag-format="semantics/1.0"
+         xmlns="http://www.w3.org/2001/06/grammar">
+  <rule id="transmission" scope="public">
+    <item repeat="0-1"><ruleref uri="#callsign"/><tag>out.callsign=rules.callsign;</tag></item>
+    <one-of>
+      <item>my controls<tag>out.intent="my_controls";</tag></item>
+      <item>i have control<tag>out.intent="my_controls";</tag></item>
+      <item>i have controls<tag>out.intent="my_controls";</tag></item>
+      <item>i have the controls<tag>out.intent="my_controls";</tag></item>
+      <item>my aircraft<tag>out.intent="my_controls";</tag></item>
+      <item>my airplane<tag>out.intent="my_controls";</tag></item>
+      <item>i&#39;ll take over<tag>out.intent="my_controls";</tag></item>
+      <item>i will take over<tag>out.intent="my_controls";</tag></item>
+      <item>i take over<tag>out.intent="my_controls";</tag></item>
+      <item>hand back<tag>out.intent="my_controls";</tag></item>
+      <item>hand it back<tag>out.intent="my_controls";</tag></item>
+      <item>give it back<tag>out.intent="my_controls";</tag></item>
+      <item>your controls<tag>out.intent="your_controls";</tag></item>
+      <item>you have control<tag>out.intent="your_controls";</tag></item>
+      <item>you have controls<tag>out.intent="your_controls";</tag></item>
+      <item>you have the controls<tag>out.intent="your_controls";</tag></item>
+      <item>your aircraft<tag>out.intent="your_controls";</tag></item>
+      <item>your airplane<tag>out.intent="your_controls";</tag></item>
+      <item>take over<tag>out.intent="your_controls";</tag></item>
+      <item>you take over<tag>out.intent="your_controls";</tag></item>
+      <item>hand over<tag>out.intent="your_controls";</tag></item>
+      <item>fly it for me<tag>out.intent="your_controls";</tag></item>
+      <item>you fly<tag>out.intent="your_controls";</tag></item>
+      <item>go around<tag>out.intent="go_around";</tag></item>
+      <item>going around<tag>out.intent="go_around";</tag></item>
+      <item>autopilot on<tag>out.intent="autopilot_on";</tag></item>
+      <item>auto pilot on<tag>out.intent="autopilot_on";</tag></item>
+      <item>engage autopilot<tag>out.intent="autopilot_on";</tag></item>
+      <item>autopilot engage<tag>out.intent="autopilot_on";</tag></item>
+      <item>ap on<tag>out.intent="autopilot_on";</tag></item>
+      <item>autopilot off<tag>out.intent="autopilot_off";</tag></item>
+      <item>auto pilot off<tag>out.intent="autopilot_off";</tag></item>
+      <item>disconnect autopilot<tag>out.intent="autopilot_off";</tag></item>
+      <item>autopilot disconnect<tag>out.intent="autopilot_off";</tag></item>
+      <item>ap off<tag>out.intent="autopilot_off";</tag></item>
+      <item>level off<tag>out.intent="level_off";</tag></item>
+      <item>level out<tag>out.intent="level_off";</tag></item>
+      <item>take us home<tag>out.intent="take_us_home";</tag></item>
+      <item>take me home<tag>out.intent="take_us_home";</tag></item>
+      <item>fly us home<tag>out.intent="take_us_home";</tag></item>
+      <item>bring us home<tag>out.intent="take_us_home";</tag></item>
+      <item>follow the route<tag>out.intent="follow_route";</tag></item>
+      <item>follow route<tag>out.intent="follow_route";</tag></item>
+      <item>fly the route<tag>out.intent="follow_route";</tag></item>
+      <item>follow the flight plan<tag>out.intent="follow_route";</tag></item>
+      <item>follow the magenta line<tag>out.intent="follow_route";</tag></item>
+      <item>next waypoint<tag>out.intent="next_waypoint";</tag></item>
+      <item>next way point<tag>out.intent="next_waypoint";</tag></item>
+      <item>
+        <item repeat="0-1">turn</item>
+        <item repeat="0-1"><one-of><item>left<tag>out.turn="left";</tag></item><item>right<tag>out.turn="right";</tag></item></one-of></item>
+        heading <ruleref uri="#digit"/><tag>out.heading=rules.digit;</tag><ruleref uri="#digit"/><tag>out.heading=out.heading+rules.digit;</tag><ruleref uri="#digit"/><tag>out.heading=out.heading+rules.digit;</tag><tag>out.intent="heading";</tag>
+      </item>
+      <item>
+        turn <one-of><item>left<tag>out.turn="left";</tag></item><item>right<tag>out.turn="right";</tag></item></one-of> <ruleref uri="#digit"/><tag>out.heading=rules.digit;</tag><ruleref uri="#digit"/><tag>out.heading=out.heading+rules.digit;</tag><ruleref uri="#digit"/><tag>out.heading=out.heading+rules.digit;</tag><tag>out.intent="heading";</tag>
+      </item>
+      <item>
+        <one-of><item>climb<tag>out.vertical="climb";</tag></item><item>climbing<tag>out.vertical="climb";</tag></item><item>descend<tag>out.vertical="descend";</tag></item><item>descent<tag>out.vertical="descend";</tag></item><item>descending<tag>out.vertical="descend";</tag></item><item>altitude</item><item>maintain</item><item>level off</item><item>level out</item></one-of>
+        <item repeat="0-3"><one-of><item>to</item><item>and</item><item>maintain</item><item>altitude</item><item>at</item><item>up</item><item>down</item><item>now</item></one-of></item>
+        <one-of><item>flight level <ruleref uri="#digit"/><tag>out.fl=rules.digit;</tag> <ruleref uri="#digit"/><tag>out.fl=out.fl+rules.digit;</tag><item repeat="0-1"><ruleref uri="#digit"/><tag>out.fl=out.fl+rules.digit;</tag></item><tag>out.altitude=out.fl+"00";</tag></item><item><ruleref uri="#digit"/><tag>out.altitude=rules.digit;</tag><item repeat="0-1"><ruleref uri="#digit"/><tag>out.altitude=out.altitude+rules.digit;</tag></item> thousand<tag>out.altitude=out.altitude+"000";</tag><item repeat="0-1"><ruleref uri="#digit"/> hundred<tag>out.altitude=out.altitude.substring(0, out.altitude.length-3)+rules.digit+"00";</tag></item><item repeat="0-1"><one-of><item>feet</item><item>foot</item><item>ft</item></one-of></item></item></one-of><tag>out.intent="altitude";</tag>
+      </item>
+      <item>flight level <ruleref uri="#digit"/><tag>out.fl=rules.digit;</tag> <ruleref uri="#digit"/><tag>out.fl=out.fl+rules.digit;</tag><item repeat="0-1"><ruleref uri="#digit"/><tag>out.fl=out.fl+rules.digit;</tag></item><tag>out.altitude=out.fl+"00";</tag><tag>out.intent="altitude";</tag></item>
+    </one-of>
+  </rule>
+
+  <rule id="digit" scope="private">
+    <one-of>
+      <item><one-of><item>oh</item><item>zero</item></one-of><tag>out="0";</tag></item>
+      <item>one<tag>out="1";</tag></item>
+      <item>two<tag>out="2";</tag></item>
+      <item><one-of><item>three</item><item>tree</item></one-of><tag>out="3";</tag></item>
+      <item><one-of><item>four</item><item>fower</item></one-of><tag>out="4";</tag></item>
+      <item><one-of><item>fife</item><item>five</item></one-of><tag>out="5";</tag></item>
+      <item>six<tag>out="6";</tag></item>
+      <item>seven<tag>out="7";</tag></item>
+      <item>eight<tag>out="8";</tag></item>
+      <item><one-of><item>nine</item><item>niner</item></one-of><tag>out="9";</tag></item>
+    </one-of>
+  </rule>
+
+  <!-- Rebuilt at runtime by SetCallsigns. Present so the grammar compiles standalone. -->
+  <rule id="callsign" scope="public">
+    <one-of>
+      <item>unknown traffic<tag>out="UNKNOWN";</tag></item>
+    </one-of>
+  </rule>
+</grammar>

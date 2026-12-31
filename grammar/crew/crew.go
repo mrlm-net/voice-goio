@@ -101,6 +101,10 @@ func Commands() []grammar.Command { return english.Commands() }
 // SRGS is the English grammar for SAPI (For("en").SRGS).
 func SRGS() (string, error) { return english.SRGS() }
 
+// SRGSWith is the English grammar merged with an application's own
+// commands (For("en").SRGSWith).
+func SRGSWith(extra []grammar.Command) (string, error) { return english.SRGSWith(extra) }
+
 // Languages are the language tags shipped, "en" first.
 func Languages() []string {
 	out := make([]string, 0, len(langs))
