@@ -94,3 +94,35 @@ behind the landing Boeing 737 | behind the landing Boeing seven thirty-seven
 behind the landing Embraer 190 | behind the landing Embraer one ninety
 behind the ATR 72 | behind the A T R seventy-two
 behind the Boeing 707 | behind the Boeing seven oh seven
+
+# --- registrations without the dash (LOWI film): spelled where a callsign
+# stands, first, after a comma or last; in all-capitals text only first ---
+OKDBS, wind 270 degrees 8 knots, runway 26 cleared to land | oscar kilo delta bravo sierra, wind two seven zero degrees eight knots, runway two six, cleared to land
+OKDBS taxi to holding point A runway 26 | oscar kilo delta bravo sierra, taxi to holding point alpha, runway two six
+Innsbruck Tower, OEABC | Innsbruck Tower, oscar echo alpha bravo charlie
+runway 26 cleared to land, DEFGH | runway two six, cleared to land, delta echo foxtrot golf hotel
+GABCD report final | golf alpha bravo charlie delta, report final
+CFABC, report final | charlie foxtrot alpha bravo charlie, report final
+9HABC, report final | niner hotel alpha bravo charlie, report final
+N12345 climb 5000 ft | november one two tree four fife, climb fife thousand
+OKDBS, WIND 270 | oscar kilo delta bravo sierra, wind two seven zero
+# the short form: first character and the last two, dashed or bare
+O-BS, report final | oscar bravo sierra, report final
+OBS, report final | oscar bravo sierra, report final
+# not registrations: radio words, words in capitals, mid-sentence tokens
+CLEARED TO LAND, FINAL | cleared to land, final
+REDUCE SPEED, SEVEN | reduce speed, seven
+Hold short of DELTA | Hold short of delta
+RWY 26, CAVOK | runway two six, cav oh kay
+WIND 270, GUSTS 25 | wind two seven zero, gusts two fife
+LINE UP AND WAIT, GREAT | line up and wait, great
+ROGER | roger
+Cleared to land OKDBS now | Cleared to land okdbs now
+
+# --- a lone letter after "holding point" or "information" is a designator ---
+taxi to holding point A via B | taxi to holding point alpha, via bravo
+HOLDING POINT A | holding point alpha
+Austrian 451, holding point A1 runway 26 | Austrian four fife one, holding point alpha one, runway two six
+LKPR ATIS information A | lima kilo papa romeo, atis information alpha
+holding point Alpha 1 | holding point Alpha one
+Austrian 959, holding point I | Austrian niner fife niner, holding point india

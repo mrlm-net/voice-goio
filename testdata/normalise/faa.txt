@@ -21,3 +21,8 @@ ALTIMETER 2992 | altimeter two niner niner two
 # --- whole transmissions ---
 AAL55 climb and maintain 5000 ft | American five five, climb and maintain five thousand
 UAL329 turn left HDG 310, contact departure on 124.35 | United three two niner, turn left heading three one zero, contact departure on one two four point three five
+
+# --- registrations without the dash, and a letter after "holding point" ---
+N12345 climb and maintain 5000 ft | november one two three four five, climb and maintain five thousand
+OKDBS, wind 270 | oscar kilo delta bravo sierra, wind two seven zero
+taxi to holding point A | taxi to holding point alpha
