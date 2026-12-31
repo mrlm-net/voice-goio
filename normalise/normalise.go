@@ -309,6 +309,13 @@ func (n *Normaliser) Spoken(text string, ph voicegoio.Phraseology) string {
 	// rwyAt: an intersection after a runway, "runway 10 at A" (#56):
 	// rwyAtRunway after the runway group, rwyAtWord after its "at".
 	rwyAt := rwyAtNone
+	// slot: after "holding point" or "information", where a lone capital
+	// letter is a designator ("holding point A", "information B"), not the
+	// article or the pronoun.
+	slot := false
+	// mixed: the text is not all capitals, so a capital token in it is a
+	// code, not emphasis.
+	mixed := strings.ToUpper(text) != text
 	for i := 0; i < len(toks); i++ {
 		raw := toks[i]
 		word, tail := splitPunct(raw)
@@ -316,6 +323,16 @@ func (n *Normaliser) Spoken(text string, ph voicegoio.Phraseology) string {
 			continue
 		}
 		afterMaker := manufacturers[strings.ToUpper(prevWord)]
+		inSlot := slot && isIntersectionTaxiway(word)
+		slot = tail == "" && (strings.EqualFold(word, "point") && strings.EqualFold(prevWord, "holding") ||
+			strings.EqualFold(word, "information"))
+		// A registration without its dash ("OKDBS") is read as one only
+		// where a callsign stands: first, after a comma or last. In text
+		// written all in capitals only first, where nothing else stands.
+		// An N-number has digits and is never a word.
+		callPos := i == 0 || i == len(toks)-1 || strings.HasSuffix(toks[i-1], ",")
+		bareReg := word == strings.ToUpper(word) && isBareRegistration(word) &&
+			(hasDigit(word) || callPos && (mixed || i == 0))
 		prevWord = word
 		up := strings.ToUpper(word)
 		inRoute := route && isTaxiwayID(word)
@@ -365,6 +382,11 @@ func (n *Normaliser) Spoken(text string, ph voicegoio.Phraseology) string {
 
 		// ---- the taxiway of an intersection: "runway 10 at A" -------------
 		case inRwyAt:
+			isKeyword = true
+			words = n.digits(word, ph)
+
+		// ---- a designator after "holding point" or "information" ---------
+		case inSlot:
 			isKeyword = true
 			words = n.digits(word, ph)
 
@@ -526,6 +548,10 @@ func (n *Normaliser) Spoken(text string, ph voicegoio.Phraseology) string {
 		case acronyms[up] != "":
 			isKeyword = true
 			words = strings.Fields(acronyms[up])
+		// ---- a registration without its dash: "OKDBS", "N12345" ----------
+		case bareReg:
+			isKeyword, isCallsign = true, true
+			words = n.digits(up, ph)
 		// A registration is written in capitals ("OK-ABC"); "start-up" is a
 		// word.
 		case (word == up || !strings.Contains(up, "-")) && n.isCallsign(up):
@@ -833,6 +859,67 @@ func (n *Normaliser) isCallsign(s string) bool {
 	// operator is not in the table; it is spelled instead of pronounced.
 	if len(s) >= 4 && isAlpha(s[:3]) && hasDigit(s[3:]) && isAlnum(s[3:]) {
 		return true
+	}
+	return false
+}
+
+// nationalityPrefixes are ICAO nationality marks (Annex 7) whose
+// registrations are letters only: the mark, then letters to five in all
+// ("OK"+"DBS", "D"+"EFGH"). Canada (C) and the United States (N) have their
+// own shapes, see isBareRegistration.
+var nationalityPrefixes = map[string]bool{
+	"D": true, "F": true, "G": true, "I": true, "M": true,
+	"OK": true, "OM": true, "OE": true, "HB": true, "SP": true, "PH": true,
+	"OO": true, "OY": true, "OH": true, "SE": true, "LN": true, "TF": true,
+	"EI": true, "EC": true, "CS": true, "LX": true, "HA": true, "YR": true,
+	"LZ": true, "SX": true, "TC": true, "S5": true, "9A": true, "9H": true,
+	"YU": true, "ES": true, "YL": true, "LY": true, "ER": true, "UR": true,
+	"EW": true, "4X": true, "ZS": true, "VH": true, "ZK": true, "A6": true,
+	"A7": true, "9V": true, "VT": true, "HS": true, "5B": true, "Z3": true,
+	"E7": true, "4O": true, "4L": true, "T7": true, "3A": true,
+}
+
+// notRegistrations are capital words a registration's shape would claim:
+// the spelling alphabet itself and radio words with a nationality mark in
+// front ("DELTA" is not D-ELTA, "FINAL" not F-INAL).
+var notRegistrations = map[string]bool{
+	"DELTA": true, "INDIA": true,
+	"FINAL": true, "FLAPS": true, "FIELD": true, "GREAT": true, "GOING": true,
+	"DRIFT": true, "FIRST": true, "FIXED": true, "GLIDE": true, "GUSTS": true,
+	"MINUS": true, "METRE": true, "MILES": true, "SEVEN": true, "SPEED": true,
+	"PHASE": true, "ISSUE": true, "IDENT": true, "FLASH": true, "GATES": true,
+}
+
+// isBareRegistration reports whether a capital token without a dash has the
+// shape of an aircraft registration: a nationality mark from
+// nationalityPrefixes and letters to five characters ("OKDBS", "OEABC",
+// "DEFGH", "9HABC"), Canada's C-F or C-G and three letters ("CFABC"), or a
+// US N-number ("N12345", "N123AB"). Only the shape: Spoken also wants the
+// token where a callsign stands.
+func isBareRegistration(s string) bool {
+	if notRegistrations[s] || acronyms[s] != "" || weatherWords[s] != "" || plainWords[s] {
+		return false
+	}
+	if len(s) >= 2 && len(s) <= 6 && s[0] == 'N' && s[1] >= '1' && s[1] <= '9' && isAlnum(s) {
+		// N, a digit 1-9, then up to four more: digits, and at most two
+		// letters at the end (N1, N12345, N123AB).
+		rest := s[1:]
+		d := 0
+		for d < len(rest) && rest[d] >= '0' && rest[d] <= '9' {
+			d++
+		}
+		return isAlpha(rest[d:]) && len(rest)-d <= 2 || d == len(rest)
+	}
+	if len(s) != 5 || !isAlnum(s) {
+		return false
+	}
+	if s[0] == 'C' {
+		return (s[1] == 'F' || s[1] == 'G') && isAlpha(s[2:])
+	}
+	for _, k := range []int{2, 1} {
+		if nationalityPrefixes[s[:k]] && isAlpha(s[k:]) {
+			return true
+		}
 	}
 	return false
 }

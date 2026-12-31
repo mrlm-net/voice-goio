@@ -7,6 +7,12 @@ compatibility surface.
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-31
+
+### Fixed
+- `normalise`: a registration without its dash is spelled in the ICAO alphabet, as `SpokenCallsign` already did: `OKDBS, wind 270` → "oscar kilo delta bravo sierra, wind two seven zero" (was "okdbs"). The token needs a registration's shape (a nationality mark and letters to five characters, `CF`/`CG` + 3, or a US N-number such as `N12345`) and a callsign's place (first, after a comma or last; in all-capitals text only first). Radio words in capitals (`FINAL`, `SPEED`, `SEVEN`, `DELTA`, `CAVOK`, ...) are left alone. The short form `O-BS`/`OBS` stays "oscar bravo sierra".
+- `normalise`: a lone letter after "holding point" or "information" is a designator: `holding point A` → "holding point alpha" (was "a"), `information A` → "information alpha".
+
 ## [0.30.0] - 2026-12-31
 
 ### Added
